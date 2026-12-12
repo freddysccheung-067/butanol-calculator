@@ -1,11 +1,12 @@
+import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, Pin, PinOff, Atom, Thermometer, FlaskConical, Clock } from 'lucide-react';
+import { X, Pin, PinOff, ChevronDown, ChevronRight } from 'lucide-react';
 import type { ElementRecord } from '../types/element';
-import { phaseAtTemp } from '../data/elements';
+import { phaseAtTemp, fromKelvin } from '../data/elements';
 import { CATEGORY_COLORS } from './ElementTile';
 import { OrbitalShell } from './OrbitalShell';
 
-interface ElementInspectorDrawerProps {
+interface Props {
   element: ElementRecord | null;
   tempK: number;
   pinned: boolean;
@@ -13,194 +14,314 @@ interface ElementInspectorDrawerProps {
   onPin: (el: ElementRecord) => void;
 }
 
-const PHASE_COLORS = { solid: '#60a5fa', liquid: '#34d399', gas: '#fb923c', unknown: '#6b7280' };
-const PHASE_LABELS = { solid: '▪ Solid', liquid: '~ Liquid', gas: '↑ Gas', unknown: '? Unknown' };
+type Section = 'identity' | 'atomic' | 'thermal' | 'electron' | 'isotopes' | 'discovery' | 'quantum' | 'biology';
 
-function Row({ label, value }: { label: string; value: React.ReactNode }) {
+const PHASE_COLORS: Record<string, string> = {
+  solid: 'var(--phase-solid)', liquid: 'var(--phase-liquid)',
+  gas: 'var(--phase-gas)', unknown: 'var(--phase-unknown)',
+};
+
+function Divider() {
+  return <div style={{ height: 1, background: 'var(--rule)', margin: '12px 0' }} />;
+}
+
+function Row({ label, value, mono }: { label: string; value: React.ReactNode; mono?: boolean }) {
+  if (value === null || value === undefined || value === '' || value === '—') {
+    return (
+      <div style={{ display: 'flex', justifyContent: 'space-between', padding: '5px 0', gap: 12 }}>
+        <span style={{ fontFamily: 'var(--font-ui)', fontSize: 11, color: 'var(--ink-3)', flexShrink: 0 }}>{label}</span>
+        <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--ink-4)' }}>—</span>
+      </div>
+    );
+  }
   return (
-    <div className="flex items-start justify-between gap-3 py-1.5 border-b" style={{ borderColor: '#111827' }}>
-      <span className="text-xs shrink-0 w-36" style={{ color: '#64748b' }}>{label}</span>
-      <span className="text-xs text-right font-tabular" style={{ color: '#e2e8f0' }}>{value}</span>
+    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', padding: '5px 0', gap: 12, borderBottom: '1px solid var(--rule)' }}>
+      <span style={{ fontFamily: 'var(--font-ui)', fontSize: 11, color: 'var(--ink-3)', flexShrink: 0 }}>{label}</span>
+      <span style={{
+        fontFamily: mono ? 'var(--font-mono)' : 'var(--font-ui)',
+        fontSize: 11, color: 'var(--ink)', textAlign: 'right',
+        fontVariantNumeric: mono ? 'tabular-nums' : undefined,
+      }}>{value}</span>
     </div>
   );
 }
 
-export function ElementInspectorDrawer({
-  element, tempK, pinned, onClose, onPin,
-}: ElementInspectorDrawerProps) {
+function SectionToggle({ title, open, onToggle, children }: { title: string; open: boolean; onToggle: () => void; children: React.ReactNode }) {
+  return (
+    <div style={{ marginBottom: 4 }}>
+      <button
+        onClick={onToggle}
+        style={{
+          display: 'flex', alignItems: 'center', gap: 6, width: '100%',
+          background: 'none', border: 'none', cursor: 'pointer', padding: '7px 0',
+          color: 'var(--ink-2)', fontFamily: 'var(--font-ui)', fontSize: 10,
+          fontWeight: 600, letterSpacing: '0.08em', textTransform: 'uppercase',
+        }}
+      >
+        {open ? <ChevronDown size={11} /> : <ChevronRight size={11} />}
+        {title}
+      </button>
+      <AnimatePresence initial={false}>
+        {open && (
+          <motion.div
+            key="content"
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: 'auto', opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: 0.18, ease: 'easeInOut' }}
+            style={{ overflow: 'hidden' }}
+          >
+            {children}
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
+
+export function ElementInspectorDrawer({ element, tempK, pinned, onClose, onPin }: Props) {
+  const [openSections, setOpenSections] = useState<Set<Section>>(
+    new Set(['identity', 'atomic', 'electron'])
+  );
+
   if (!element) return null;
 
-  const color = CATEGORY_COLORS[element.category] ?? '#475569';
+  const toggle = (s: Section) => setOpenSections(prev => {
+    const next = new Set(prev);
+    if (next.has(s)) next.delete(s); else next.add(s);
+    return next;
+  });
+
+  const catColor = CATEGORY_COLORS[element.category] ?? 'var(--cat-unknown)';
   const phase = phaseAtTemp(element, tempK);
-  const phaseColor = PHASE_COLORS[phase];
+  const phaseColor = PHASE_COLORS[phase] ?? 'var(--phase-unknown)';
 
   const oxStates = element.oxidationStates.length
-    ? element.oxidationStates.map((n) => (n > 0 ? `+${n}` : String(n))).join(', ')
-    : '—';
+    ? element.oxidationStates.map(n => n > 0 ? `+${n}` : String(n)).join(', ')
+    : null;
+
+  const el = element as ElementRecord & {
+    discoveryContext?: string; termSymbol?: string; crystalStructure?: string;
+    magneticOrdering?: string; quantumNotes?: string; notableCompounds?: string[];
+    biologicalRole?: string; abundanceCrust?: string;
+  };
+
+  const tempC = fromKelvin(tempK, 'C').toFixed(1);
 
   return (
     <AnimatePresence>
       <motion.aside
         key={element.atomicNumber}
-        initial={{ x: 320, opacity: 0 }}
+        initial={{ x: 340, opacity: 0 }}
         animate={{ x: 0, opacity: 1 }}
-        exit={{ x: 320, opacity: 0 }}
-        transition={{ type: 'spring', stiffness: 340, damping: 32 }}
-        className="fixed right-0 top-0 h-full z-20 overflow-y-auto border-l"
+        exit={{ x: 340, opacity: 0 }}
+        transition={{ type: 'spring', stiffness: 320, damping: 34 }}
         style={{
-          width: 300,
-          background: '#0b1120',
-          borderColor: '#1e2d45',
+          position: 'fixed', right: 0, top: 0, bottom: 0, zIndex: 30,
+          width: 320, overflowY: 'auto',
+          background: 'var(--bg-surface)',
+          borderLeft: '1px solid var(--rule-strong)',
+          boxShadow: 'var(--shadow-drawer)',
+          display: 'flex', flexDirection: 'column',
         }}
-        aria-label={`${element.name} inspector`}
+        aria-label={`${element.name} dossier`}
       >
-        {/* Header */}
-        <div className="sticky top-0 z-10 border-b px-4 pt-4 pb-3" style={{ background: '#0b1120', borderColor: '#1e2d45' }}>
-          <div className="flex items-start justify-between mb-2">
+        {/* Hero header */}
+        <div style={{
+          position: 'sticky', top: 0, zIndex: 10,
+          background: 'var(--bg-surface)',
+          borderBottom: '1px solid var(--rule)',
+          padding: '16px 16px 12px',
+        }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 10 }}>
             <div>
-              <span className="text-5xl font-bold leading-none" style={{ color }}>{element.symbol}</span>
-              <span className="ml-2 text-sm" style={{ color: '#64748b' }}>Z = {element.atomicNumber}</span>
+              <span style={{
+                fontFamily: 'var(--font-display)', fontSize: 52, lineHeight: 1,
+                color: catColor, fontWeight: 600, letterSpacing: '-0.02em',
+              }}>
+                {element.symbol}
+              </span>
+              <span style={{
+                display: 'block', fontFamily: 'var(--font-mono)',
+                fontSize: 11, color: 'var(--ink-3)', marginTop: 2,
+              }}>
+                Z = {element.atomicNumber}
+              </span>
             </div>
-            <div className="flex gap-1 mt-1">
-              <button
-                onClick={() => onPin(element)}
-                className="p-1.5 rounded hover:bg-white/5 transition-colors"
-                style={{ color: pinned ? '#f59e0b' : '#64748b' }}
-                title={pinned ? 'Unpin' : 'Pin for comparison'}
-              >
-                {pinned ? <Pin size={15} /> : <PinOff size={15} />}
+            <div style={{ display: 'flex', gap: 4, marginTop: 4 }}>
+              <button onClick={() => onPin(element)} title={pinned ? 'Unpin' : 'Pin for comparison'}
+                style={{ background: 'none', border: '1px solid var(--rule)', borderRadius: 6, padding: '5px 7px', cursor: 'pointer', color: pinned ? 'var(--accent)' : 'var(--ink-3)' }}>
+                {pinned ? <Pin size={13} /> : <PinOff size={13} />}
               </button>
-              <button
-                onClick={onClose}
-                className="p-1.5 rounded hover:bg-white/5 transition-colors"
-                style={{ color: '#64748b' }}
-              >
-                <X size={15} />
+              <button onClick={onClose}
+                style={{ background: 'none', border: '1px solid var(--rule)', borderRadius: 6, padding: '5px 7px', cursor: 'pointer', color: 'var(--ink-3)' }}>
+                <X size={13} />
               </button>
             </div>
           </div>
-
-          <div className="text-lg font-medium" style={{ color: '#e2e8f0' }}>{element.name}</div>
-          <div className="flex flex-wrap gap-1.5 mt-2">
-            <span className="text-xs px-2 py-0.5 rounded-full border" style={{ color, borderColor: color + '55', background: color + '15' }}>
+          <div style={{ fontFamily: 'var(--font-display)', fontSize: 20, fontWeight: 400, color: 'var(--ink)', letterSpacing: '-0.01em', marginBottom: 8 }}>
+            {element.name}
+          </div>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
+            <span style={{ fontSize: 10, padding: '3px 8px', borderRadius: 20, border: `1px solid ${catColor}55`, color: catColor, background: `color-mix(in srgb, ${catColor} 10%, transparent)`, fontFamily: 'var(--font-ui)', fontWeight: 500 }}>
               {element.category.replace(/-/g, ' ')}
             </span>
-            <span className="text-xs px-2 py-0.5 rounded-full border" style={{ color: '#94a3b8', borderColor: '#1e2d45' }}>
-              {element.block}-block · Period {element.period}{element.group ? ` · Group ${element.group}` : ''}
+            <span style={{ fontSize: 10, padding: '3px 8px', borderRadius: 20, border: '1px solid var(--rule)', color: 'var(--ink-2)', fontFamily: 'var(--font-mono)' }}>
+              {element.block}-block · P{element.period}{element.group ? ` · G${element.group}` : ''}
             </span>
-            <span className="text-xs px-2 py-0.5 rounded-full border" style={{ color: phaseColor, borderColor: phaseColor + '55', background: phaseColor + '15' }}>
-              {PHASE_LABELS[phase]} @ {Math.round(tempK)} K
+            <span style={{ fontSize: 10, padding: '3px 8px', borderRadius: 20, border: `1px solid ${phaseColor}55`, color: phaseColor, background: `color-mix(in srgb, ${phaseColor} 10%, transparent)`, fontFamily: 'var(--font-ui)' }}>
+              {phase} @ {Math.round(tempK)} K ({tempC} °C)
             </span>
           </div>
         </div>
 
-        <div className="px-4 py-3 space-y-4">
+        {/* Body */}
+        <div style={{ padding: '12px 16px 32px', flex: 1 }}>
+          {/* Atomic mass hero */}
+          <div style={{ background: 'var(--bg-elevated)', border: '1px solid var(--rule)', borderRadius: 8, padding: '10px 14px', marginBottom: 14, display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
+            <span style={{ fontFamily: 'var(--font-ui)', fontSize: 11, color: 'var(--ink-3)' }}>Atomic Mass</span>
+            <span style={{ fontFamily: 'var(--font-mono)', fontSize: 22, fontWeight: 500, color: 'var(--accent)', fontVariantNumeric: 'tabular-nums' }}>
+              {element.atomicMass.toFixed(4)}<span style={{ fontSize: 11, color: 'var(--ink-3)', marginLeft: 4 }}>g/mol</span>
+            </span>
+          </div>
+
           {/* Orbital visualization */}
-          <div className="flex justify-center py-2">
-            <OrbitalShell element={element} size={180} />
+          <div style={{ display: 'flex', justifyContent: 'center', margin: '8px 0 12px' }}>
+            <OrbitalShell element={element} size={170} />
           </div>
 
-          {/* Atomic Mass */}
-          <div className="text-center py-2 rounded-lg border" style={{ background: '#060f1e', borderColor: '#1e2d45' }}>
-            <div className="text-3xl font-bold font-tabular" style={{ color: '#38bdf8' }}>
-              {element.atomicMass.toFixed(4)}
-            </div>
-            <div className="text-xs mt-0.5" style={{ color: '#64748b' }}>g/mol atomic mass</div>
-          </div>
+          <Divider />
 
-          {/* Identity */}
-          <section>
-            <h3 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider mb-2" style={{ color: '#374151' }}>
-              <Atom size={12} /> Properties
-            </h3>
-            <Row label="Electronegativity" value={element.electronegativity != null ? `${element.electronegativity} (Pauling)` : '—'} />
-            <Row label="Atomic Radius" value={element.atomicRadius != null ? `${element.atomicRadius} pm` : '—'} />
-            <Row label="Vdw Radius" value={element.vanDelWaalsRadius != null ? `${element.vanDelWaalsRadius} pm` : '—'} />
-            <Row label="Ionization Energy" value={element.ionizationEnergy != null ? `${element.ionizationEnergy} kJ/mol` : '—'} />
-            <Row label="Electron Affinity" value={element.electronAffinity != null ? `${element.electronAffinity} kJ/mol` : '—'} />
-            <Row label="Density" value={element.density != null ? `${element.density} g/cm³` : '—'} />
-            <Row label="Bonding Type" value={element.bondingType ?? '—'} />
-            <Row label="Oxidation States" value={oxStates} />
-          </section>
+          <SectionToggle title="Identity & Classification" open={openSections.has('identity')} onToggle={() => toggle('identity')}>
+            <Row label="Full Name" value={element.name} />
+            <Row label="Symbol" value={element.symbol} mono />
+            <Row label="Atomic Number" value={element.atomicNumber} mono />
+            <Row label="Category" value={element.category.replace(/-/g, ' ')} />
+            <Row label="Block" value={`${element.block}-block`} mono />
+            <Row label="Period" value={element.period} mono />
+            <Row label="Group" value={element.group ?? 'f-block'} mono />
+            <Row label="Term Symbol" value={el.termSymbol ?? null} mono />
+            <Row label="Crystal Structure" value={el.crystalStructure ?? null} />
+            <Row label="Magnetic Ordering" value={el.magneticOrdering ?? null} />
+            <Row label="Standard State" value={element.standardState} />
+            <Row label="Bonding Type" value={element.bondingType} />
+          </SectionToggle>
 
-          {/* Thermal */}
-          <section>
-            <h3 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider mb-2" style={{ color: '#374151' }}>
-              <Thermometer size={12} /> Thermal
-            </h3>
-            <Row label="Melting Point" value={element.meltingPoint != null ? `${element.meltingPoint.toFixed(1)} K` : '—'} />
-            <Row label="Boiling Point" value={element.boilingPoint != null ? `${element.boilingPoint.toFixed(1)} K` : '—'} />
-            <Row label="Standard State" value={element.standardState ?? '—'} />
-          </section>
+          <Divider />
 
-          {/* Electron Configuration */}
-          <section>
-            <h3 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider mb-2" style={{ color: '#374151' }}>
-              <Atom size={12} /> Electron Config
-            </h3>
-            <div className="rounded-lg p-2.5 border font-mono text-xs break-all" style={{ background: '#060f1e', borderColor: '#1e2d45', color: '#94a3b8' }}>
+          <SectionToggle title="Atomic & Chemical Properties" open={openSections.has('atomic')} onToggle={() => toggle('atomic')}>
+            <Row label="Electronegativity" value={element.electronegativity != null ? `${element.electronegativity} (Pauling)` : null} mono />
+            <Row label="Atomic Radius" value={element.atomicRadius != null ? `${element.atomicRadius} pm` : null} mono />
+            <Row label="Vdw Radius" value={element.vanDelWaalsRadius != null ? `${element.vanDelWaalsRadius} pm` : null} mono />
+            <Row label="Ionization Energy" value={element.ionizationEnergy != null ? `${element.ionizationEnergy} kJ/mol` : null} mono />
+            <Row label="Electron Affinity" value={element.electronAffinity != null ? `${element.electronAffinity} kJ/mol` : null} mono />
+            <Row label="Oxidation States" value={oxStates} mono />
+            <Row label="Density" value={element.density != null ? `${element.density} g/cm³` : null} mono />
+            <Row label="Crust Abundance" value={el.abundanceCrust ?? null} />
+          </SectionToggle>
+
+          <Divider />
+
+          <SectionToggle title="Thermal & Phase Properties" open={openSections.has('thermal')} onToggle={() => toggle('thermal')}>
+            <Row label="Melting Point" value={element.meltingPoint != null ? `${element.meltingPoint.toFixed(1)} K (${(element.meltingPoint - 273.15).toFixed(1)} °C)` : null} mono />
+            <Row label="Boiling Point" value={element.boilingPoint != null ? `${element.boilingPoint.toFixed(1)} K (${(element.boilingPoint - 273.15).toFixed(1)} °C)` : null} mono />
+            <Row label={`Phase @ ${Math.round(tempK)} K`} value={<span style={{ color: phaseColor, fontWeight: 600 }}>{phase}</span>} />
+          </SectionToggle>
+
+          <Divider />
+
+          <SectionToggle title="Electron Configuration" open={openSections.has('electron')} onToggle={() => toggle('electron')}>
+            <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--ink-2)', background: 'var(--bg-elevated)', borderRadius: 6, padding: '8px 10px', marginBottom: 8, wordBreak: 'break-word', border: '1px solid var(--rule)' }}>
               {element.electronicConfiguration || '—'}
             </div>
-            <div className="mt-2 flex flex-wrap gap-1">
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, marginBottom: 8 }}>
               {element.subshells.map((s, i) => (
-                <span
-                  key={i}
-                  className="px-1.5 py-0.5 rounded text-[10px] font-mono border"
-                  style={{ background: '#0a1628', borderColor: '#1e2d45', color: '#64748b' }}
-                >
+                <span key={i} style={{ fontFamily: 'var(--font-mono)', fontSize: 10, padding: '2px 6px', borderRadius: 4, background: 'var(--bg-elevated)', border: '1px solid var(--rule)', color: 'var(--ink-3)' }}>
                   {s.sublevel}<sup>{s.electrons}</sup>
                 </span>
               ))}
             </div>
-            <Row label="Valence Electrons" value={String(element.valenceElectrons)} />
-          </section>
+            <Row label="Valence Electrons" value={element.valenceElectrons} mono />
+          </SectionToggle>
 
-          {/* Isotopes */}
+          <Divider />
+
           {element.isotopes.length > 0 && (
-            <section>
-              <h3 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider mb-2" style={{ color: '#374151' }}>
-                <FlaskConical size={12} /> Key Isotopes
-              </h3>
-              <div className="space-y-1">
-                {element.isotopes.map((iso) => (
-                  <div
-                    key={iso.mass}
-                    className="flex items-center justify-between text-xs px-2 py-1 rounded border"
-                    style={{ background: '#060f1e', borderColor: '#1e2d45' }}
-                  >
-                    <span className="font-mono font-bold" style={{ color: '#e2e8f0' }}>
+            <>
+              <SectionToggle title="Notable Isotopes" open={openSections.has('isotopes')} onToggle={() => toggle('isotopes')}>
+                {element.isotopes.map(iso => (
+                  <div key={iso.mass} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '5px 0', borderBottom: '1px solid var(--rule)', fontSize: 11 }}>
+                    <span style={{ fontFamily: 'var(--font-mono)', fontWeight: 500, color: 'var(--ink)' }}>
                       <sup>{iso.mass}</sup>{element.symbol}
                     </span>
                     {iso.abundance != null
-                      ? <span style={{ color: '#64748b' }}>{(iso.abundance * 100).toFixed(2)}%</span>
-                      : <span style={{ color: '#f59e0b' }}>{iso.decayMode ?? 'radioactive'}</span>
+                      ? <span style={{ color: 'var(--ink-3)' }}>{(iso.abundance * 100).toFixed(2)}% natural</span>
+                      : <span style={{ color: 'var(--cat-actinide)', fontFamily: 'var(--font-mono)' }}>{iso.decayMode ?? 'radioactive'}</span>
                     }
-                    <span style={{ color: '#374151' }}>{iso.halfLife ?? '?'}</span>
+                    <span style={{ fontFamily: 'var(--font-mono)', color: 'var(--ink-4)', fontSize: 10 }}>{iso.halfLife ?? '?'}</span>
                   </div>
                 ))}
-              </div>
-            </section>
+              </SectionToggle>
+              <Divider />
+            </>
           )}
 
-          {/* Discovery */}
-          <section>
-            <h3 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider mb-2" style={{ color: '#374151' }}>
-              <Clock size={12} /> Discovery &amp; Context
-            </h3>
-            <Row label="Discovered" value={element.yearDiscovered != null ? String(element.yearDiscovered) : 'Unknown'} />
-          </section>
+          {el.notableCompounds && el.notableCompounds.length > 0 && (
+            <>
+              <SectionToggle title="Notable Compounds" open={openSections.has('isotopes')} onToggle={() => toggle('isotopes')}>
+                {el.notableCompounds.map((c, i) => (
+                  <div key={i} style={{ padding: '4px 0', borderBottom: '1px solid var(--rule)', fontSize: 11, fontFamily: 'var(--font-ui)', color: 'var(--ink-2)' }}>
+                    {c}
+                  </div>
+                ))}
+              </SectionToggle>
+              <Divider />
+            </>
+          )}
 
-          {/* Etymology */}
-          <section>
-            <h3 className="text-xs font-semibold uppercase tracking-wider mb-1" style={{ color: '#374151' }}>Etymology</h3>
-            <p className="text-xs leading-relaxed" style={{ color: '#64748b' }}>{element.etymology}</p>
-          </section>
+          <SectionToggle title="Discovery & History" open={openSections.has('discovery')} onToggle={() => toggle('discovery')}>
+            <Row label="Year" value={element.yearDiscovered != null ? String(element.yearDiscovered) : null} mono />
+            {el.discoveryContext && (
+              <p style={{ fontFamily: 'var(--font-ui)', fontSize: 12, lineHeight: 1.65, color: 'var(--ink-2)', margin: '8px 0 0', paddingTop: 8, borderTop: '1px solid var(--rule)' }}>
+                {el.discoveryContext}
+              </p>
+            )}
+          </SectionToggle>
 
-          {/* Uses */}
-          <section>
-            <h3 className="text-xs font-semibold uppercase tracking-wider mb-1" style={{ color: '#374151' }}>Uses</h3>
-            <p className="text-xs leading-relaxed" style={{ color: '#64748b' }}>{element.uses}</p>
-          </section>
+          <Divider />
+
+          <div>
+            <div style={{ fontSize: 10, fontWeight: 600, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--ink-2)', marginBottom: 6, fontFamily: 'var(--font-ui)' }}>Etymology</div>
+            <p style={{ fontFamily: 'var(--font-display)', fontSize: 12, lineHeight: 1.65, color: 'var(--ink-2)', margin: '4px 0' }}>
+              {element.etymology}
+            </p>
+          </div>
+
+          <Divider />
+
+          <div>
+            <div style={{ fontSize: 10, fontWeight: 600, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--ink-2)', marginBottom: 6, fontFamily: 'var(--font-ui)' }}>Industrial &amp; Everyday Uses</div>
+            <p style={{ fontFamily: 'var(--font-ui)', fontSize: 12, lineHeight: 1.65, color: 'var(--ink-2)', margin: '4px 0' }}>
+              {element.uses}
+            </p>
+          </div>
+
+          <Divider />
+
+          <SectionToggle title="Biology & Toxicology" open={openSections.has('biology')} onToggle={() => toggle('biology')}>
+            <p style={{ fontFamily: 'var(--font-ui)', fontSize: 12, lineHeight: 1.65, color: 'var(--ink-2)', margin: '4px 0' }}>
+              {el.biologicalRole ?? 'No significant biological role established.'}
+            </p>
+          </SectionToggle>
+
+          <Divider />
+
+          <SectionToggle title="Quantum Physics & Computing" open={openSections.has('quantum')} onToggle={() => toggle('quantum')}>
+            <p style={{ fontFamily: 'var(--font-ui)', fontSize: 12, lineHeight: 1.65, color: 'var(--ink-2)', margin: '4px 0' }}>
+              {el.quantumNotes ?? `${element.name} participates in standard quantum mechanical descriptions of atomic structure.`}
+            </p>
+          </SectionToggle>
+
         </div>
       </motion.aside>
     </AnimatePresence>

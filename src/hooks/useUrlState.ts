@@ -12,6 +12,11 @@ export function useUrlState<T extends string | number | null>(
   const [value, setLocalValue] = useState<T>(() => {
     const raw = getSearchParam(key);
     if (raw === null) return defaultValue;
+    // If defaultValue is null but T could be a number (e.g. selectedZ), try parsing as int
+    if (defaultValue === null) {
+      const n = parseInt(raw, 10);
+      return (isNaN(n) ? defaultValue : n) as T;
+    }
     if (typeof defaultValue === 'number') {
       const n = parseFloat(raw);
       return (isNaN(n) ? defaultValue : n) as T;

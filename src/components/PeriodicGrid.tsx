@@ -89,15 +89,22 @@ export function PeriodicGrid({
         cells.push(<div key={key} />);
         continue;
       }
-      // Lanthanide/Actinide label in col 3 of rows 8/9
+      {/* Lanthanide/Actinide label in col 3 of rows 8/9 */}
       if ((row === 8 || row === 9) && col === 1) {
         cells.push(
           <div
             key={key}
-            className="flex items-center justify-center text-[9px] font-medium rounded"
-            style={{ color: row === 8 ? '#ec4899' : '#f59e0b', background: '#0a0f1a', border: '1px solid #1e2d45', aspectRatio: '1' }}
+            style={{
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+              aspectRatio: '1', fontSize: 'clamp(5px, 0.65vw, 8px)',
+              fontFamily: 'var(--font-mono)', fontWeight: 500,
+              color: row === 8 ? 'var(--cat-lanthanide)' : 'var(--cat-actinide)',
+              border: '1px dashed var(--rule)',
+              borderRadius: 'var(--radius-tile)',
+              opacity: 0.6,
+            }}
           >
-            {row === 8 ? 'La' : 'Ac'}
+            {row === 8 ? '57–71' : '89–103'}
           </div>
         );
         continue;
@@ -139,33 +146,41 @@ export function PeriodicGrid({
   }
 
   return (
-    <div className="w-full overflow-x-auto pb-2">
-      {/* Gap label row between main grid and f-block */}
+    <div style={{ width: '100%', overflowX: 'auto', paddingBottom: 8 }}>
+      {/* Main 7-row grid */}
       <div
-        className="grid gap-0.5 w-full"
         style={{
+          display: 'grid',
           gridTemplateColumns: `repeat(${GRID_COLS}, minmax(0, 1fr))`,
-          gridTemplateRows: `repeat(7, minmax(0, 1fr))`,
+          gap: '2px',
         }}
       >
         {cells.slice(0, 7 * GRID_COLS)}
       </div>
 
-      {/* Spacer + f-block label */}
-      <div className="flex items-center gap-2 my-1 px-1">
-        <div className="flex-1 border-t" style={{ borderColor: '#1e2d45' }} />
-        <span className="text-[9px] uppercase tracking-widest" style={{ color: '#374151' }}>f-block</span>
-        <div className="flex-1 border-t" style={{ borderColor: '#1e2d45' }} />
+      {/* F-block divider */}
+      <div style={{
+        display: 'flex', alignItems: 'center', gap: 8,
+        margin: '6px 0 4px',
+        paddingLeft: `calc(100% * 2 / ${GRID_COLS} + 2px)`,
+      }}>
+        <div style={{ flex: 1, height: '1px', background: 'var(--rule)' }} />
+        <span style={{
+          fontFamily: 'var(--font-mono)', fontSize: 9,
+          letterSpacing: '0.12em', textTransform: 'uppercase',
+          color: 'var(--ink-4)',
+        }}>f-block</span>
+        <div style={{ flex: 1, height: '1px', background: 'var(--rule)' }} />
       </div>
 
-      {/* F-block rows (lanthanides + actinides) — 15 columns */}
+      {/* F-block rows (lanthanides + actinides) — 15 columns, offset by 2 */}
       <div
-        className="grid gap-0.5 w-full"
         style={{
+          display: 'grid',
           gridTemplateColumns: `repeat(15, minmax(0, 1fr))`,
-          gridTemplateRows: `repeat(2, minmax(0, 1fr))`,
+          gap: '2px',
           maxWidth: `calc(100% * 15 / ${GRID_COLS})`,
-          marginLeft: `calc(100% * 2 / ${GRID_COLS})`,
+          marginLeft: `calc(100% * 2 / ${GRID_COLS} + 2px)`,
         }}
       >
         {cells.slice(7 * GRID_COLS)}

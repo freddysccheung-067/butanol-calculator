@@ -1,45 +1,147 @@
-﻿@import "tailwindcss";
+﻿@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap');
+@import "tailwindcss";
 
-@theme {
-  --color-bg-base: #05080f;
-  --color-bg-surface: #0b1120;
-  --color-bg-elevated: #111827;
-  --color-border: #1e2d45;
-  --color-border-bright: #2d4060;
-  --color-text-primary: #e2e8f0;
-  --color-text-secondary: #64748b;
-  --color-text-muted: #374151;
-  --color-accent: #38bdf8;
-  --color-accent-dim: #0369a1;
+/* ─── Design tokens ────────────────────────────────────────────── */
+:root {
+  /* Papyrus / archival light theme */
+  --bg:            #F5F0E8;
+  --bg-surface:    #EDE7D9;
+  --bg-elevated:   #E6DFCF;
+  --bg-tile:       rgba(255,255,255,0.55);
+  --bg-tile-hover: rgba(255,255,255,0.85);
+  --ink:           #1A1815;
+  --ink-2:         #3D3830;
+  --ink-3:         #7A7268;
+  --ink-4:         #A89F93;
+  --rule:          rgba(26,24,21,0.12);
+  --rule-strong:   rgba(26,24,21,0.22);
+  --accent:        #7C5C2E;
+  --accent-light:  rgba(124,92,46,0.12);
+  --shadow-tile:   0 1px 3px rgba(26,24,21,0.08), 0 1px 2px rgba(26,24,21,0.05);
+  --shadow-drawer: -4px 0 32px rgba(26,24,21,0.12);
+  --shadow-float:  0 8px 32px rgba(26,24,21,0.14), 0 2px 8px rgba(26,24,21,0.08);
+  --radius-tile:   4px;
+  --radius-panel:  8px;
+  --font-display:  'Playfair Display', Georgia, serif;
+  --font-ui:       'Inter', system-ui, sans-serif;
+  --font-mono:     'JetBrains Mono', 'IBM Plex Mono', monospace;
+  color-scheme: light;
 
-  --color-alkali-metal: #ef4444;
-  --color-alkaline-earth-metal: #f97316;
-  --color-transition-metal: #3b82f6;
-  --color-post-transition-metal: #06b6d4;
-  --color-metalloid: #eab308;
-  --color-reactive-nonmetal: #22c55e;
-  --color-noble-gas: #a855f7;
-  --color-lanthanide: #ec4899;
-  --color-actinide: #f59e0b;
-  --color-unknown: #475569;
+  /* Category pigments — warm, restrained in light; vivid in dark */
+  --cat-alkali:         #C0392B;
+  --cat-alkaline:       #E67E22;
+  --cat-transition:     #2980B9;
+  --cat-post:           #16A085;
+  --cat-metalloid:      #8E6B1A;
+  --cat-nonmetal:       #27AE60;
+  --cat-noble:          #7D3C98;
+  --cat-lanthanide:     #B03070;
+  --cat-actinide:       #B7770D;
+  --cat-unknown:        #7F8C8D;
+
+  /* Phase badge */
+  --phase-solid:   #2471A3;
+  --phase-liquid:  #1A8C5A;
+  --phase-gas:     #CB6900;
+  --phase-unknown: #909090;
 }
 
-/* Reset / base */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg:            #111009;
+    --bg-surface:    #191610;
+    --bg-elevated:   #231E15;
+    --bg-tile:       rgba(255,255,255,0.04);
+    --bg-tile-hover: rgba(255,255,255,0.09);
+    --ink:           #EDE0CC;
+    --ink-2:         #C8BAA4;
+    --ink-3:         #7A7268;
+    --ink-4:         #4A4540;
+    --rule:          rgba(237,224,204,0.08);
+    --rule-strong:   rgba(237,224,204,0.16);
+    --accent:        #C89A4A;
+    --accent-light:  rgba(200,154,74,0.14);
+    --shadow-tile:   0 1px 4px rgba(0,0,0,0.4);
+    --shadow-drawer: -4px 0 40px rgba(0,0,0,0.5);
+    --shadow-float:  0 12px 40px rgba(0,0,0,0.5);
+    color-scheme: dark;
+
+    --cat-alkali:         #E05C52;
+    --cat-alkaline:       #F0923A;
+    --cat-transition:     #5B9BD5;
+    --cat-post:           #32C0A6;
+    --cat-metalloid:      #D4A82A;
+    --cat-nonmetal:       #4DC87A;
+    --cat-noble:          #B87AD4;
+    --cat-lanthanide:     #E0609A;
+    --cat-actinide:       #E0A020;
+    --cat-unknown:        #8A9BAD;
+
+    --phase-solid:   #5B9BD5;
+    --phase-liquid:  #40C88A;
+    --phase-gas:     #F4934A;
+    --phase-unknown: #666;
+  }
+}
+:root[data-theme="dark"] {
+  --bg:            #111009;
+  --bg-surface:    #191610;
+  --bg-elevated:   #231E15;
+  --bg-tile:       rgba(255,255,255,0.04);
+  --bg-tile-hover: rgba(255,255,255,0.09);
+  --ink:           #EDE0CC;
+  --ink-2:         #C8BAA4;
+  --ink-3:         #7A7268;
+  --ink-4:         #4A4540;
+  --rule:          rgba(237,224,204,0.08);
+  --rule-strong:   rgba(237,224,204,0.16);
+  --accent:        #C89A4A;
+  --accent-light:  rgba(200,154,74,0.14);
+  --shadow-tile:   0 1px 4px rgba(0,0,0,0.4);
+  --shadow-drawer: -4px 0 40px rgba(0,0,0,0.5);
+  --shadow-float:  0 12px 40px rgba(0,0,0,0.5);
+  color-scheme: dark;
+
+  --cat-alkali:         #E05C52;
+  --cat-alkaline:       #F0923A;
+  --cat-transition:     #5B9BD5;
+  --cat-post:           #32C0A6;
+  --cat-metalloid:      #D4A82A;
+  --cat-nonmetal:       #4DC87A;
+  --cat-noble:          #B87AD4;
+  --cat-lanthanide:     #E0609A;
+  --cat-actinide:       #E0A020;
+  --cat-unknown:        #8A9BAD;
+
+  --phase-solid:   #5B9BD5;
+  --phase-liquid:  #40C88A;
+  --phase-gas:     #F4934A;
+  --phase-unknown: #666;
+}
+
+/* ─── Base reset ───────────────────────────────────────────────── */
 *, *::before, *::after { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; min-height: 100vh; overflow-x: hidden; }
 body {
-  background-color: #05080f;
-  color: #e2e8f0;
-  font-family: system-ui, 'Segoe UI', sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: 14px;
+  line-height: 1.5;
   -webkit-font-smoothing: antialiased;
 }
 
-.font-tabular { font-variant-numeric: tabular-nums; font-feature-settings: "tnum"; }
+/* ─── Typography helpers ───────────────────────────────────────── */
+.font-display { font-family: var(--font-display); }
+.font-mono    { font-family: var(--font-mono); }
+.tabular      { font-variant-numeric: tabular-nums; font-feature-settings: "tnum"; }
 
-::-webkit-scrollbar { width: 6px; height: 6px; }
-::-webkit-scrollbar-track { background: #0b1120; }
-::-webkit-scrollbar-thumb { background: #2d4060; border-radius: 3px; }
+/* ─── Scrollbar ────────────────────────────────────────────────── */
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--rule-strong); border-radius: 3px; }
 
+/* ─── Reduced motion ───────────────────────────────────────────── */
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }

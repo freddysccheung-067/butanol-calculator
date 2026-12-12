@@ -73,6 +73,18 @@ export interface ElementRecord {
 
   // Isotopes (selected key isotopes)
   isotopes: IsotopeRecord[];
+
+  // Extended encyclopedic data
+  discoveryYear: string | null;
+  discoveryContext: string;
+  termSymbol: string | null;
+  crystalStructure: string | null;
+  magneticOrdering: string | null;
+  quantumNotes: string;
+  notableCompounds: string[];
+  biologicalRole: string;
+  abundanceCrust: string | null;
+  abundanceCosmic: string | null;
 }
 
 export interface HeatmapMetric {
