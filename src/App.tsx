@@ -223,7 +223,7 @@ export default function App() {
       </AnimatePresence>
 
       {/* ── Main content ── */}
-      <main style={{ padding: '24px 20px', paddingRight: selectedElement ? 'calc(20px + 320px)' : 20, transition: 'padding-right 0.3s ease' }}>
+      <main style={{ padding: '24px 20px', paddingRight: selectedElement ? 'calc(20px + min(620px, 44vw))' : 20, transition: 'padding-right 0.3s ease' }}>
         {activeMetric && hmRange && (
           <div style={{ marginBottom: 12 }}>
             <HeatmapBar metric={activeMetric} min={hmRange.min} max={hmRange.max} />

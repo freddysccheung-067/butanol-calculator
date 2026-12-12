@@ -28,7 +28,12 @@ const COMPARE_PROPS: { label: string; key: keyof ElementRecord; unit?: string; f
   { label: 'Year Discovered', key: 'yearDiscovered', fmt: v => v != null ? String(v) : '—' },
 ];
 
-const PHASE_COLORS = { solid: '#60a5fa', liquid: '#34d399', gas: '#fb923c', unknown: '#374151' };
+const PHASE_COLORS = {
+  solid: 'var(--phase-solid)',
+  liquid: 'var(--phase-liquid)',
+  gas: 'var(--phase-gas)',
+  unknown: 'var(--phase-unknown)',
+};
 
 export function ComparisonDrawer({ pinned, onUnpin, onClose, tempK, phaseOf }: ComparisonDrawerProps) {
   if (pinned.length === 0) return null;
@@ -37,38 +42,43 @@ export function ComparisonDrawer({ pinned, onUnpin, onClose, tempK, phaseOf }: C
       <motion.div key="comparison-drawer"
         initial={{ y: 80, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 80, opacity: 0 }}
         transition={{ type: 'spring', stiffness: 320, damping: 30 }}
-        className="fixed bottom-0 left-0 right-0 z-30 border-t overflow-hidden"
-        style={{ background: '#0b1120', borderColor: '#1e3a5f', maxHeight: '50vh' }}
+        style={{
+          position: 'fixed', bottom: 0, left: 0, right: 0, zIndex: 30,
+          borderTop: '1px solid var(--rule-strong)',
+          background: 'var(--bg-surface)',
+          maxHeight: '50vh', overflow: 'hidden',
+          boxShadow: '0 -4px 24px rgba(0,0,0,0.12)',
+        }}
       >
-        <div className="flex items-center gap-3 px-4 py-2 border-b sticky top-0" style={{ borderColor: '#1e2d45', background: '#0b1120' }}>
-          <Pin size={14} style={{ color: '#38bdf8' }} />
-          <span className="text-sm font-medium flex-1" style={{ color: '#e2e8f0' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 16px', borderBottom: '1px solid var(--rule)', background: 'var(--bg-surface)', position: 'sticky', top: 0, zIndex: 1 }}>
+          <Pin size={14} style={{ color: 'var(--accent)', flexShrink: 0 }} />
+          <span style={{ fontFamily: 'var(--font-ui)', fontSize: 13, fontWeight: 600, flex: 1, color: 'var(--ink)' }}>
             Comparing {pinned.length} element{pinned.length !== 1 ? 's' : ''}
           </span>
-          <span className="text-xs" style={{ color: '#64748b' }}>Right-click a tile to pin/unpin · max 3</span>
-          <button onClick={onClose} className="p-1 rounded hover:bg-white/5" style={{ color: '#64748b' }}>
+          <span style={{ fontFamily: 'var(--font-ui)', fontSize: 11, color: 'var(--ink-3)' }}>Right-click to pin/unpin · max 3</span>
+          <button onClick={onClose} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--ink-3)', padding: 4 }}>
             <X size={14} />
           </button>
         </div>
-        <div className="overflow-auto" style={{ maxHeight: 'calc(50vh - 48px)' }}>
-          <table className="w-full text-xs border-collapse">
+        <div style={{ overflow: 'auto', maxHeight: 'calc(50vh - 48px)' }}>
+          <table style={{ width: '100%', fontSize: 12, borderCollapse: 'collapse', fontFamily: 'var(--font-ui)' }}>
             <thead>
-              <tr className="sticky top-0" style={{ background: '#0b1120' }}>
-                <th className="text-left px-4 py-2 font-medium" style={{ color: '#374151', width: 140 }}>Property</th>
+              <tr style={{ background: 'var(--bg-surface)', position: 'sticky', top: 0 }}>
+                <th style={{ textAlign: 'left', padding: '8px 16px', fontWeight: 500, color: 'var(--ink-3)', width: 150, borderBottom: '1px solid var(--rule)' }}>Property</th>
                 {pinned.map(el => {
-                  const color = CATEGORY_COLORS[el.category] ?? '#475569';
+                  const color = CATEGORY_COLORS[el.category] ?? 'var(--cat-unknown)';
                   const phase = phaseOf(el);
-                  const phaseColor = PHASE_COLORS[phase as keyof typeof PHASE_COLORS] ?? '#374151';
+                  const phaseColor = PHASE_COLORS[phase as keyof typeof PHASE_COLORS] ?? 'var(--phase-unknown)';
                   return (
-                    <th key={el.atomicNumber} className="px-3 py-2 text-center min-w-[120px]" style={{ borderLeft: '1px solid #1e2d45' }}>
-                      <div className="flex flex-col items-center gap-1">
-                        <div className="flex items-center gap-1">
-                          <span className="text-base font-bold" style={{ color }}>{el.symbol}</span>
-                          <button onClick={() => onUnpin(el)} style={{ color: '#64748b' }}><PinOff size={10} /></button>
+                    <th key={el.atomicNumber} style={{ padding: '8px 12px', textAlign: 'center', minWidth: 130, borderLeft: '1px solid var(--rule)', borderBottom: '1px solid var(--rule)' }}>
+                      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+                          <span style={{ fontFamily: 'var(--font-display)', fontSize: 16, fontWeight: 600, color }}>{el.symbol}</span>
+                          <button onClick={() => onUnpin(el)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--ink-4)', padding: 0 }}><PinOff size={10} /></button>
                         </div>
-                        <span className="text-[10px]" style={{ color: '#64748b' }}>{el.name}</span>
-                        <span className="text-[9px] px-1.5 py-0.5 rounded-full" style={{ background: phaseColor + '33', color: phaseColor }}>
-                          {phase} @ {Math.round(tempK)}K
+                        <span style={{ fontFamily: 'var(--font-ui)', fontSize: 10, color: 'var(--ink-3)' }}>{el.name}</span>
+                        <span style={{ fontSize: 9, padding: '2px 7px', borderRadius: 20, background: `color-mix(in srgb, ${phaseColor} 15%, transparent)`, color: phaseColor, fontFamily: 'var(--font-ui)' }}>
+                          {phase} @ {Math.round(tempK)} K
                         </span>
                       </div>
                     </th>
@@ -78,15 +88,15 @@ export function ComparisonDrawer({ pinned, onUnpin, onClose, tempK, phaseOf }: C
             </thead>
             <tbody>
               {COMPARE_PROPS.map(({ label, key, unit, fmt }) => (
-                <tr key={key} className="border-t" style={{ borderColor: '#111827' }}>
-                  <td className="px-4 py-1.5 font-medium" style={{ color: '#64748b' }}>
-                    {label}{unit && <span className="opacity-60 ml-1">({unit})</span>}
+                <tr key={key} style={{ borderTop: '1px solid var(--rule)' }}>
+                  <td style={{ padding: '6px 16px', fontWeight: 500, color: 'var(--ink-3)', fontFamily: 'var(--font-ui)' }}>
+                    {label}{unit && <span style={{ opacity: 0.6, marginLeft: 4, fontSize: 11 }}>({unit})</span>}
                   </td>
                   {pinned.map(el => {
                     const raw = el[key];
                     const display = fmt ? fmt(raw) : String(raw ?? '—');
                     return (
-                      <td key={el.atomicNumber} className="px-3 py-1.5 text-center font-tabular" style={{ color: '#e2e8f0', borderLeft: '1px solid #1e2d45' }}>
+                      <td key={el.atomicNumber} style={{ padding: '6px 12px', textAlign: 'center', fontFamily: 'var(--font-mono)', fontSize: 12, fontVariantNumeric: 'tabular-nums', color: 'var(--ink)', borderLeft: '1px solid var(--rule)' }}>
                         {display}
                       </td>
                     );

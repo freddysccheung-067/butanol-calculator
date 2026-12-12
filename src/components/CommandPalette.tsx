@@ -106,44 +106,42 @@ export function CommandPalette({
       {open && (
         <>
           <motion.div key="backdrop" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-            className="fixed inset-0 z-40" style={{ background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(2px)' }}
+            style={{ position: 'fixed', inset: 0, zIndex: 40, background: 'rgba(0,0,0,0.45)', backdropFilter: 'blur(2px)' }}
             onClick={onClose} />
           <motion.div key="panel"
             initial={{ opacity: 0, scale: 0.96, y: -16 }} animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.96, y: -16 }} transition={{ duration: 0.15, ease: 'easeOut' }}
-            className="fixed top-24 left-1/2 -translate-x-1/2 z-50 w-full rounded-2xl border overflow-hidden shadow-2xl"
-            style={{ maxWidth: 540, background: '#0b1120', borderColor: '#1e3a5f' }}
+            style={{ position: 'fixed', top: 80, left: '50%', transform: 'translateX(-50%)', zIndex: 50, width: '100%', maxWidth: 560, borderRadius: 14, border: '1px solid var(--rule-strong)', overflow: 'hidden', boxShadow: 'var(--shadow-float)', background: 'var(--bg-surface)' }}
           >
-            <div className="flex items-center gap-3 px-4 py-3 border-b" style={{ borderColor: '#1e2d45' }}>
-              <Search size={16} style={{ color: '#38bdf8', flexShrink: 0 }} />
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 16px', borderBottom: '1px solid var(--rule)' }}>
+              <Search size={15} style={{ color: 'var(--accent)', flexShrink: 0 }} />
               <input ref={inputRef} type="text" value={query} onChange={e => setQuery(e.target.value)}
                 onKeyDown={handleKeyDown} placeholder="Search elements, set heatmap, temperature…"
-                className="flex-1 bg-transparent text-sm outline-none" style={{ color: '#e2e8f0' }} />
-              <button onClick={onClose} className="p-1" style={{ color: '#64748b' }}><X size={14} /></button>
+                style={{ flex: 1, background: 'transparent', border: 'none', outline: 'none', fontFamily: 'var(--font-ui)', fontSize: 14, color: 'var(--ink)' }} />
+              <button onClick={onClose} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--ink-3)', padding: 2 }}><X size={14} /></button>
             </div>
-            <div ref={listRef} className="max-h-80 overflow-y-auto">
+            <div ref={listRef} style={{ maxHeight: 320, overflowY: 'auto' }}>
               {items.length === 0 && (
-                <div className="p-6 text-center text-sm" style={{ color: '#374151' }}>No results for "{query}"</div>
+                <div style={{ padding: 24, textAlign: 'center', fontFamily: 'var(--font-ui)', fontSize: 13, color: 'var(--ink-4)' }}>No results for "{query}"</div>
               )}
               {items.map((item, i) => (
                 <button
                   key={item.type === 'element' ? `el-${item.element.atomicNumber}` : item.id}
-                  className="w-full flex items-center gap-3 px-4 py-2.5 text-left transition-colors"
-                  style={{ background: i === cursor ? '#111827' : 'transparent' }}
+                  style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 10, padding: '9px 16px', textAlign: 'left', background: i === cursor ? 'var(--bg-elevated)' : 'transparent', border: 'none', cursor: 'pointer' }}
                   onClick={() => { if (item.type === 'element') { onSelectElement(item.element); onClose(); } else item.action(); }}
                   onMouseEnter={() => setCursor(i)}
                 >
-                  <span style={{ color: '#38bdf8', flexShrink: 0 }}>
+                  <span style={{ color: 'var(--accent)', flexShrink: 0 }}>
                     {item.type === 'element' ? <Atom size={14} /> : item.icon}
                   </span>
-                  <div className="flex-1 min-w-0">
-                    <div className="text-sm truncate" style={{ color: '#e2e8f0' }}>{item.label}</div>
-                    <div className="text-xs truncate" style={{ color: '#64748b' }}>{item.sub}</div>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ fontFamily: 'var(--font-ui)', fontSize: 13, color: 'var(--ink)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{item.label}</div>
+                    <div style={{ fontFamily: 'var(--font-ui)', fontSize: 11, color: 'var(--ink-4)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{item.sub}</div>
                   </div>
                 </button>
               ))}
             </div>
-            <div className="px-4 py-2 border-t flex gap-4 text-xs" style={{ borderColor: '#1e2d45', color: '#374151' }}>
+            <div style={{ padding: '7px 16px', borderTop: '1px solid var(--rule)', display: 'flex', gap: 16, fontFamily: 'var(--font-ui)', fontSize: 10, color: 'var(--ink-4)' }}>
               <span>↑↓ navigate</span><span>↵ select</span><span>Esc close</span>
             </div>
           </motion.div>
