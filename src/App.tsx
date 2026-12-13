@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Search, BarChart2, GitCompare, Calculator, Keyboard, X, Grid, TrendingUp, Sun, Moon, Thermometer } from 'lucide-react';
+import { Search, BarChart2, GitCompare, Calculator, Keyboard, X, Grid, TrendingUp, Sun, Moon, Thermometer, Database } from 'lucide-react';
 import { elements, phaseAtTemp, heatmapRange } from './data/elements';
 import { HEATMAP_METRICS } from './types/element';
 import type { ElementRecord, TempUnit } from './types/element';
@@ -13,6 +13,8 @@ import { CommandPalette } from './components/CommandPalette';
 import { HeatmapBar } from './components/HeatmapBar';
 import { TemperatureControl } from './components/TemperatureControl';
 import { TrendChart } from './components/TrendChart';
+import { PropertyCorrelationHeatmap } from './components/PropertyCorrelationHeatmap';
+import { MaterialsExplorer } from './components/MaterialsExplorer';
 import { CATEGORY_COLORS } from './components/ElementTile';
 
 function IconBtn({ onClick, active, title, children }: {
@@ -48,6 +50,8 @@ export default function App() {
   const [showCalculator, setShowCalculator] = useState(false);
   const [commandOpen, setCommandOpen] = useState(false);
   const [calcAppendSymbol, setCalcAppendSymbol] = useState<string | null>(null);
+  const [showMaterials, setShowMaterials] = useState(false);
+  const [showCorrelations, setShowCorrelations] = useState(false);
   const [trendMetric, setTrendMetric] = useState('electronegativity');
   const [showTempPanel, setShowTempPanel] = useState(false);
   const [showHeatmapPanel, setShowHeatmapPanel] = useState(false);
@@ -168,6 +172,12 @@ export default function App() {
             <GitCompare size={13} />
             {pinned.length > 0 && <span style={{ fontFamily: 'var(--font-mono)', fontSize: 10, background: 'var(--accent)', color: 'var(--bg)', borderRadius: 10, padding: '0 5px', lineHeight: '14px' }}>{pinned.length}</span>}
           </IconBtn>
+          <IconBtn onClick={() => setShowCorrelations(v => !v)} active={showCorrelations} title="Property correlations (Cmd+Shift+C)">
+            <Grid size={13} />
+          </IconBtn>
+          <IconBtn onClick={() => setShowMaterials(v => !v)} active={showMaterials} title="Materials & phenomena (Cmd+Shift+M)">
+            <Database size={13} />
+          </IconBtn>
           <IconBtn onClick={() => setCommandOpen(true)} title="Command palette (⌘K / /)">
             <Keyboard size={13} />
           </IconBtn>
@@ -267,7 +277,67 @@ export default function App() {
       {/* ── Drawers & floating panels ── */}
       <AnimatePresence>
         {selectedElement && (
-          <ElementInspectorDrawer key={selectedElement.atomicNumber} element={selectedElement} tempK={tempK} pinned={pinned.some(p => p.atomicNumber === selectedElement.atomicNumber)} onClose={() => setSelectedZ(null)} onPin={handlePin} />
+          <ElementInspectorDrawer key={selectedElement.atomicNumber} element={selectedElement} tempK={tempK} pinned={pinned.some(p => p.atomicNumber === selectedElement.atomicNumber)} onClose={() => setSelectedZ(null)} onPin={handlePin} allElements={elements} />
+        )}
+      </AnimatePresence>
+
+      {/* ── Correlations Drawer ── */}
+      <AnimatePresence>
+        {showCorrelations && (
+          <motion.aside
+            key="correlations"
+            initial={{ x: 640, opacity: 0 }}
+            animate={{ x: 0, opacity: 1 }}
+            exit={{ x: 640, opacity: 0 }}
+            transition={{ type: 'spring', stiffness: 300, damping: 34 }}
+            style={{
+              position: 'fixed', right: 0, top: 0, bottom: 0, zIndex: 29,
+              width: 'clamp(360px, 44vw, 680px)',
+              background: 'var(--bg-surface)', borderLeft: '1px solid var(--rule-strong)',
+              boxShadow: 'var(--shadow-drawer)', display: 'flex', flexDirection: 'column',
+              overflowY: 'auto',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 16px', borderBottom: '1px solid var(--rule)', flex: '0 0 auto' }}>
+              <div style={{ fontFamily: 'var(--font-ui)', fontSize: 13, fontWeight: 600, color: 'var(--ink)' }}>Property Correlations</div>
+              <button onClick={() => setShowCorrelations(false)} style={{ background: 'transparent', border: 'none', cursor: 'pointer', color: 'var(--ink-3)', padding: 4 }}>
+                <X size={16} />
+              </button>
+            </div>
+            <div style={{ padding: 16, flex: 1, overflowY: 'auto' }}>
+              <PropertyCorrelationHeatmap elements={elements} />
+            </div>
+          </motion.aside>
+        )}
+      </AnimatePresence>
+
+      {/* ── Materials Explorer Drawer ── */}
+      <AnimatePresence>
+        {showMaterials && (
+          <motion.aside
+            key="materials"
+            initial={{ x: 640, opacity: 0 }}
+            animate={{ x: 0, opacity: 1 }}
+            exit={{ x: 640, opacity: 0 }}
+            transition={{ type: 'spring', stiffness: 300, damping: 34 }}
+            style={{
+              position: 'fixed', right: 0, top: 0, bottom: 0, zIndex: 29,
+              width: 'clamp(360px, 44vw, 680px)',
+              background: 'var(--bg-surface)', borderLeft: '1px solid var(--rule-strong)',
+              boxShadow: 'var(--shadow-drawer)', display: 'flex', flexDirection: 'column',
+              overflowY: 'auto',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 16px', borderBottom: '1px solid var(--rule)', flex: '0 0 auto' }}>
+              <div style={{ fontFamily: 'var(--font-ui)', fontSize: 13, fontWeight: 600, color: 'var(--ink)' }}>Materials & Phenomena</div>
+              <button onClick={() => setShowMaterials(false)} style={{ background: 'transparent', border: 'none', cursor: 'pointer', color: 'var(--ink-3)', padding: 4 }}>
+                <X size={16} />
+              </button>
+            </div>
+            <div style={{ flex: 1, overflowY: 'auto' }}>
+              <MaterialsExplorer onSelectElement={(z) => { const el = elements.find(e => e.atomicNumber === z); if (el) handleSelectElement(el); }} />
+            </div>
+          </motion.aside>
         )}
       </AnimatePresence>
 

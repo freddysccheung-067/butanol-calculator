@@ -6,6 +6,10 @@ import { phaseAtTemp, fromKelvin } from '../data/elements';
 import { CATEGORY_COLORS } from './ElementTile';
 import { OrbitalShell } from './OrbitalShell';
 import { OrbitalViewer3D } from './OrbitalViewer3D';
+import { SuccessiveIEChart } from './SuccessiveIEChart';
+import { PourbaixDiagram } from './PourbaixDiagram';
+import { RedoxLadder } from './RedoxLadder';
+import { NuclideChart } from './NuclideChart';
 
 interface Props {
   element: ElementRecord | null;
@@ -13,9 +17,10 @@ interface Props {
   pinned: boolean;
   onClose: () => void;
   onPin: (el: ElementRecord) => void;
+  allElements?: ElementRecord[];
 }
 
-type Tab = 'overview' | 'orbitals' | 'thermal' | 'history';
+type Tab = 'overview' | 'orbitals' | 'thermal' | 'history' | 'ionization' | 'redox' | 'nuclide';
 
 const PHASE_COLORS: Record<string, string> = {
   solid: 'var(--phase-solid)', liquid: 'var(--phase-liquid)',
@@ -121,7 +126,7 @@ function OrbitalBoxDiagram({ subshells }: { subshells: { sublevel: string; elect
     </div>
   );
 }
-export function ElementInspectorDrawer({ element, tempK, pinned, onClose, onPin }: Props) {
+export function ElementInspectorDrawer({ element, tempK, pinned, onClose, onPin, allElements }: Props) {
   const [activeTab, setActiveTab] = useState<Tab>('overview');
   if (!element) return null;
 
@@ -146,6 +151,9 @@ export function ElementInspectorDrawer({ element, tempK, pinned, onClose, onPin 
   const TABS: { key: Tab; label: string }[] = [
     { key: 'overview', label: 'Overview & Quantum' },
     { key: 'orbitals', label: '2D & 3D Orbitals' },
+    { key: 'ionization', label: 'Ionization Energies' },
+    { key: 'redox', label: 'Redox & Pourbaix' },
+    { key: 'nuclide', label: 'Nuclide Chart' },
     { key: 'thermal',  label: 'Thermal & Crystal' },
     { key: 'history',  label: 'History & Chemistry' },
   ];
@@ -263,6 +271,41 @@ export function ElementInspectorDrawer({ element, tempK, pinned, onClose, onPin 
                   <p style={{ fontFamily: 'var(--font-ui)', fontSize: 13, color: 'var(--ink-2)', lineHeight: 1.75, margin: 0 }}>{el.biologicalRole ?? element.uses}</p>
                   <SectionHead>Industrial Uses</SectionHead>
                   <p style={{ fontFamily: 'var(--font-ui)', fontSize: 13, color: 'var(--ink-2)', lineHeight: 1.75, margin: 0 }}>{element.uses}</p>
+                </div>
+              )}
+
+              {/* ── IONIZATION ENERGIES ── */}
+              {activeTab === 'ionization' && (
+                <div>
+                  <SuccessiveIEChart element={element} />
+                </div>
+              )}
+
+              {/* ── REDOX & POURBAIX ── */}
+              {activeTab === 'redox' && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+                  <div>
+                    <SectionHead>Redox Potential Ladder</SectionHead>
+                    <RedoxLadder onSelectElement={() => {/* no-op; already in dossier */}} />
+                  </div>
+                  <div>
+                    <SectionHead>Pourbaix Diagram (Potential vs pH)</SectionHead>
+                    {(['Fe', 'Cu', 'Zn'].includes(element.symbol)) ? (
+                      <PourbaixDiagram element={element.symbol} />
+                    ) : (
+                      <div style={{ fontFamily: 'var(--font-ui)', fontSize: 11, color: 'var(--ink-4)', padding: 12, background: 'var(--bg-elevated)', borderRadius: 6 }}>
+                        Pourbaix diagram not available for {element.name}. Available for: Fe, Cu, Zn.
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {/* ── NUCLIDE CHART ── */}
+              {activeTab === 'nuclide' && (
+                <div>
+                  <SectionHead>Nuclide Chart: N vs Z</SectionHead>
+                  {allElements && <NuclideChart elements={allElements} />}
                 </div>
               )}
 
