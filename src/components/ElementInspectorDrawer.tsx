@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { X, Pin, PinOff } from 'lucide-react';
 import type { ElementRecord } from '../types/element';
 import { phaseAtTemp, fromKelvin } from '../data/elements';
+import { elementDossiers } from '../data/elementDossiers';
 import { CATEGORY_COLORS } from './ElementTile';
 import { OrbitalShell } from './OrbitalShell';
 import { OrbitalViewer3D } from './OrbitalViewer3D';
@@ -20,7 +21,7 @@ interface Props {
   allElements?: ElementRecord[];
 }
 
-type Tab = 'overview' | 'orbitals' | 'thermal' | 'history' | 'ionization' | 'redox' | 'nuclide';
+type Tab = 'overview' | 'orbitals' | 'thermal' | 'history' | 'ionization' | 'redox' | 'nuclide' | 'dossier-history' | 'dossier-health' | 'dossier-superlatives';
 
 const PHASE_COLORS: Record<string, string> = {
   solid: 'var(--phase-solid)', liquid: 'var(--phase-liquid)',
@@ -156,6 +157,9 @@ export function ElementInspectorDrawer({ element, tempK, pinned, onClose, onPin,
     { key: 'nuclide', label: 'Nuclide Chart' },
     { key: 'thermal',  label: 'Thermal & Crystal' },
     { key: 'history',  label: 'History & Chemistry' },
+    { key: 'dossier-history', label: 'Dossier: History & Production' },
+    { key: 'dossier-health', label: 'Dossier: Health & Environment' },
+    { key: 'dossier-superlatives', label: 'Dossier: Records & Anomalies' },
   ];
 
   return (
@@ -308,6 +312,144 @@ export function ElementInspectorDrawer({ element, tempK, pinned, onClose, onPin,
                   {allElements && <NuclideChart elements={allElements} />}
                 </div>
               )}
+
+              {/* ── DOSSIER: HISTORY & PRODUCTION ── */}
+              {activeTab === 'dossier-history' && (() => {
+                const dossier = elementDossiers[element.atomicNumber];
+                if (!dossier) return <div style={{ color: 'var(--ink-4)', fontSize: 12 }}>Dossier data not available</div>;
+                return (
+                  <div>
+                    <SectionHead>Discovery Story</SectionHead>
+                    <div style={{ fontFamily: 'var(--font-ui)', fontSize: 12, color: 'var(--ink-2)', lineHeight: 1.7, marginBottom: 16 }}>
+                      <strong>{dossier.discovery.discoverer}</strong> discovered this element in <strong>{dossier.discovery.year || '?'}</strong> in {dossier.discovery.country}.
+                    </div>
+                    <SectionHead>Etymology</SectionHead>
+                    <div style={{ fontFamily: 'var(--font-ui)', fontSize: 12, color: 'var(--ink-2)', lineHeight: 1.7, marginBottom: 16 }}>
+                      {dossier.discovery.etymology}
+                    </div>
+                    {dossier.discovery.notableStudies.length > 0 && (
+                      <>
+                        <SectionHead>Notable Research</SectionHead>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: 4, marginBottom: 16 }}>
+                          {dossier.discovery.notableStudies.map((s, i) => (
+                            <div key={i} style={{ fontFamily: 'var(--font-ui)', fontSize: 12, padding: '6px 10px', background: 'var(--bg-elevated)', borderRadius: 4, border: '1px solid var(--rule)', color: 'var(--ink-2)' }}>
+                              {s}
+                            </div>
+                          ))}
+                        </div>
+                      </>
+                    )}
+                    <SectionHead>Abundance & Geology</SectionHead>
+                    <DataRow label="Crust (ppm)" value={dossier.abundance.crustPpm} mono />
+                    <DataRow label="Seawater (ppm)" value={dossier.abundance.seawaterPpm} mono />
+                    <DataRow label="Meteorites (ppm)" value={dossier.abundance.meteoritePpm} mono />
+                    <DataRow label="Nucleosynthesis" value={dossier.abundance.nucleosynthesis} />
+                    <SectionHead>Industrial Production</SectionHead>
+                    <DataRow label="Annual Output (MT)" value={dossier.production.annualMetricTons} mono />
+                    <DataRow label="Primary Ore" value={dossier.production.primaryOre} />
+                    <DataRow label="Extraction Method" value={dossier.production.extractionMethod} />
+                    <DataRow label="Purification" value={dossier.production.purification} />
+                    {dossier.production.majorProducers.length > 0 && (
+                      <>
+                        <SectionHead>Major Producers</SectionHead>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                          {dossier.production.majorProducers.map((p, i) => (
+                            <div key={i} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, padding: '6px 10px', background: 'var(--bg-elevated)', borderRadius: 4 }}>
+                              <span style={{ color: 'var(--ink-2)' }}>{p.country}</span>
+                              <span style={{ fontFamily: 'var(--font-mono)', color: 'var(--ink-3)' }}>{p.percentageOfGlobal}%</span>
+                            </div>
+                          ))}
+                        </div>
+                      </>
+                    )}
+                  </div>
+                );
+              })()}
+
+              {/* ── DOSSIER: HEALTH & ENVIRONMENT ── */}
+              {activeTab === 'dossier-health' && (() => {
+                const dossier = elementDossiers[element.atomicNumber];
+                if (!dossier) return <div style={{ color: 'var(--ink-4)', fontSize: 12 }}>Dossier data not available</div>;
+                return (
+                  <div>
+                    <SectionHead>Toxicity & Safety</SectionHead>
+                    <DataRow label="LD₅₀ (mg/kg)" value={dossier.toxicity.ld50MgKg} mono />
+                    <DataRow label="IARC Classification" value={dossier.toxicity.iarcGroup ? `Group ${dossier.toxicity.iarcGroup}` : 'Not classified'} />
+                    <DataRow label="Bioaccumulation" value={dossier.toxicity.bioaccumulation === true ? 'Yes' : dossier.toxicity.bioaccumulation === false ? 'No' : '—'} />
+                    <DataRow label="Aquatic LC₅₀ (ppm)" value={dossier.toxicity.aquaticLc50Ppm} mono />
+                    <DataRow label="EPA Drinking Water Limit" value={dossier.toxicity.epaDrinkingWaterLimitMgL} unit="mg/L" mono />
+                    <SectionHead>Regulatory Notes</SectionHead>
+                    <div style={{ fontFamily: 'var(--font-ui)', fontSize: 12, color: 'var(--ink-2)', lineHeight: 1.7, padding: '10px 12px', background: 'var(--bg-elevated)', borderRadius: 6, border: '1px solid var(--rule)' }}>
+                      {dossier.toxicity.regulatoryNotes || '—'}
+                    </div>
+                    <SectionHead>Commodity & Supply Risk</SectionHead>
+                    <DataRow label="Spot Price" value={dossier.commodity.spotPricePerKg} unit={dossier.commodity.spotPricePerKg ? '$/kg' : ''} mono />
+                    <DataRow label="Risk Level" value={dossier.commodity.riskLevel} />
+                    <DataRow label="Strategic Mineral" value={dossier.commodity.strategicMineral ? 'Yes' : 'No'} />
+                    {dossier.commodity.supplyConcentration.length > 0 && (
+                      <>
+                        <SectionHead>Supply Concentration</SectionHead>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                          {dossier.commodity.supplyConcentration.map((s, i) => (
+                            <div key={i} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, padding: '6px 10px', background: 'var(--bg-elevated)', borderRadius: 4 }}>
+                              <span style={{ color: 'var(--ink-2)' }}>{s.country}</span>
+                              <span style={{ fontFamily: 'var(--font-mono)', color: 'var(--ink-3)' }}>{s.percentageOfGlobal}%</span>
+                            </div>
+                          ))}
+                        </div>
+                      </>
+                    )}
+                  </div>
+                );
+              })()}
+
+              {/* ── DOSSIER: SUPERLATIVES & ANOMALIES ── */}
+              {activeTab === 'dossier-superlatives' && (() => {
+                const dossier = elementDossiers[element.atomicNumber];
+                if (!dossier) return <div style={{ color: 'var(--ink-4)', fontSize: 12 }}>Dossier data not available</div>;
+                return (
+                  <div>
+                    <SectionHead>Superlative Records</SectionHead>
+                    <DataRow label="Hardness (Mohs)" value={dossier.superlatives.hardnessMohs} mono />
+                    <DataRow label="Density" value={dossier.superlatives.densityGCm3} unit="g/cm³" mono />
+                    <DataRow label="Melting Point" value={dossier.superlatives.meltingPointC} unit="°C" mono />
+                    <DataRow label="Boiling Point" value={dossier.superlatives.boilingPointC} unit="°C" mono />
+                    <DataRow label="Thermal Conductivity" value={dossier.superlatives.thermalConductivityWmK} unit="W/m·K" mono />
+                    <DataRow label="Electrical Conductivity" value={dossier.superlatives.electricalConductivitySCm} unit="S/cm" mono />
+                    <DataRow label="Highest Oxidation State" value={dossier.superlatives.highestOxidationState} mono />
+                    <SectionHead>Notable Compounds</SectionHead>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                      {dossier.compounds.map((c, i) => (
+                        <div key={i} style={{ padding: '10px 12px', background: 'var(--bg-elevated)', borderRadius: 6, border: '1px solid var(--rule)' }}>
+                          <div style={{ fontFamily: 'var(--font-mono)', fontSize: 12, fontWeight: 500, color: 'var(--accent)', marginBottom: 3 }}>{c.formula}</div>
+                          <div style={{ fontFamily: 'var(--font-ui)', fontSize: 11, color: 'var(--ink-2)', marginBottom: 2 }}><strong>{c.name}</strong></div>
+                          <div style={{ fontFamily: 'var(--font-ui)', fontSize: 11, color: 'var(--ink-3)' }}>Use: {c.use}</div>
+                        </div>
+                      ))}
+                    </div>
+                    <SectionHead>Anomalies & Oddities</SectionHead>
+                    <div style={{ fontFamily: 'var(--font-ui)', fontSize: 12, color: 'var(--ink-2)', lineHeight: 1.7, padding: '10px 12px', background: 'var(--bg-elevated)', borderRadius: 6, border: '1px solid var(--rule)', marginBottom: 12 }}>
+                      {dossier.anomalies.anomalyDescription}
+                    </div>
+                    {dossier.anomalies.unexpectedApplications.length > 0 && (
+                      <>
+                        <SectionHead>Unexpected Applications</SectionHead>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: 4, marginBottom: 12 }}>
+                          {dossier.anomalies.unexpectedApplications.map((app, i) => (
+                            <div key={i} style={{ fontFamily: 'var(--font-ui)', fontSize: 11, padding: '6px 10px', background: 'var(--bg-elevated)', borderRadius: 4, color: 'var(--ink-2)' }}>
+                              • {app}
+                            </div>
+                          ))}
+                        </div>
+                      </>
+                    )}
+                    <SectionHead>Cultural Significance</SectionHead>
+                    <div style={{ fontFamily: 'var(--font-ui)', fontSize: 12, color: 'var(--ink-2)', lineHeight: 1.7, padding: '10px 12px', background: 'var(--bg-elevated)', borderRadius: 6, border: '1px solid var(--rule)' }}>
+                      {dossier.anomalies.culturalSignificance}
+                    </div>
+                  </div>
+                );
+              })()}
 
             </motion.div>
           </AnimatePresence>
