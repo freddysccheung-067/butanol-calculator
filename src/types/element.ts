@@ -85,6 +85,25 @@ export interface ElementRecord {
   biologicalRole: string;
   abundanceCrust: string | null;
   abundanceCosmic: string | null;
+
+  // Dossier extension fields (Phase 1)
+  discoveryStory?: string;
+  abundanceGeology?: string;
+  productionProcess?: string;
+  toxicityInfo?: string;
+  commodityPrice?: number | null;
+  priceCurrency?: string;
+  priceYear?: number;
+  supplyRisk?: 'low' | 'medium' | 'high' | 'critical' | 'unknown';
+  superlatives?: ElementSuperlative[];
+  historicalAnomalies?: string[];
+}
+
+export interface ElementSuperlative {
+  category: string;
+  rank: number;
+  description: string;
+  year?: number;
 }
 
 export interface HeatmapMetric {

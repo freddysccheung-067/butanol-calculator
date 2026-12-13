@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Search, BarChart2, GitCompare, Calculator, Keyboard, X, Grid, TrendingUp, Sun, Moon, Thermometer, Database } from 'lucide-react';
+import { Search, BarChart2, GitCompare, Calculator, Keyboard, X, Grid, TrendingUp, Sun, Moon, Thermometer, Database, Compass } from 'lucide-react';
 import { elements, phaseAtTemp, heatmapRange } from './data/elements';
 import { HEATMAP_METRICS } from './types/element';
 import type { ElementRecord, TempUnit } from './types/element';
@@ -15,6 +15,10 @@ import { TemperatureControl } from './components/TemperatureControl';
 import { TrendChart } from './components/TrendChart';
 import { PropertyCorrelationHeatmap } from './components/PropertyCorrelationHeatmap';
 import { MaterialsExplorer } from './components/MaterialsExplorer';
+import { DiscoveryTimeline } from './components/DiscoveryTimeline';
+import { SuperlativesRanking } from './components/SuperlativesRanking';
+import { CommoditiesExplorer } from './components/CommoditiesExplorer';
+import { ElementHuntingGuide } from './components/ElementHuntingGuide';
 import { CATEGORY_COLORS } from './components/ElementTile';
 
 function IconBtn({ onClick, active, title, children }: {
@@ -57,6 +61,8 @@ export default function App() {
   const [showHeatmapPanel, setShowHeatmapPanel] = useState(false);
   const [showButanol, _setShowButanol] = useState(false);
   void showButanol;
+  const [showExploreMenu, setShowExploreMenu] = useState(false);
+  const [currentExploreView, setCurrentExploreView] = useState<'timeline' | 'superlatives' | 'commodities' | 'hunting' | null>(null);
   const [theme, setTheme] = useState<'' | 'light' | 'dark'>(() => {
     try { return (localStorage.getItem('pt-theme') as '' | 'light' | 'dark') || ''; } catch { return ''; }
   });
@@ -116,17 +122,23 @@ export default function App() {
     const handler = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key === 'k') { e.preventDefault(); setCommandOpen((v) => !v); }
       if (e.key === '/' && !commandOpen && !(e.target instanceof HTMLInputElement)) { e.preventDefault(); setCommandOpen(true); }
+      // New shortcuts for explore features
+      if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key === 'T') { e.preventDefault(); setCurrentExploreView('timeline'); }
+      if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key === 'R') { e.preventDefault(); setCurrentExploreView('superlatives'); }
+      if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key === 'O') { e.preventDefault(); setCurrentExploreView('commodities'); }
+      if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key === 'H') { e.preventDefault(); setCurrentExploreView('hunting'); }
       if (e.key === 'Escape') {
         if (commandOpen) { setCommandOpen(false); return; }
         if (showCalculator) { setShowCalculator(false); return; }
         if (showTempPanel) { setShowTempPanel(false); return; }
         if (showHeatmapPanel) { setShowHeatmapPanel(false); return; }
+        if (currentExploreView) { setCurrentExploreView(null); return; }
         if (selectedZ) { setSelectedZ(null); }
       }
     };
     window.addEventListener('keydown', handler);
     return () => window.removeEventListener('keydown', handler);
-  }, [commandOpen, selectedZ, setSelectedZ, showCalculator, showTempPanel, showHeatmapPanel]);
+  }, [commandOpen, selectedZ, setSelectedZ, showCalculator, showTempPanel, showHeatmapPanel, currentExploreView]);
 
   return (
     <div style={{ minHeight: '100vh', background: 'var(--bg)', color: 'var(--ink)' }}>
@@ -178,6 +190,78 @@ export default function App() {
           <IconBtn onClick={() => setShowMaterials(v => !v)} active={showMaterials} title="Materials & phenomena (Cmd+Shift+M)">
             <Database size={13} />
           </IconBtn>
+          <div style={{ position: 'relative' }}>
+            <IconBtn onClick={() => setShowExploreMenu(!showExploreMenu)} active={!!currentExploreView} title="Explore features">
+              <Compass size={13} />
+              <span>Explore</span>
+            </IconBtn>
+            {showExploreMenu && (
+              <div style={{
+                position: 'absolute',
+                top: 40,
+                right: 0,
+                background: 'var(--bg-surface)',
+                border: '1px solid var(--rule-strong)',
+                borderRadius: 8,
+                boxShadow: 'var(--shadow-float)',
+                zIndex: 30,
+                minWidth: 160,
+                padding: 4,
+              }}>
+                {(['timeline', 'superlatives', 'commodities', 'hunting'] as const).map(id => {
+                  const labels: Record<typeof id, string> = {
+                    timeline: 'Discovery Timeline',
+                    superlatives: 'Superlatives & Records',
+                    commodities: 'Commodities & Supply',
+                    hunting: 'Element Hunting Guide',
+                  };
+                  const icons: Record<typeof id, string> = {
+                    timeline: '📅',
+                    superlatives: '🏆',
+                    commodities: '💰',
+                    hunting: '🔍',
+                  };
+                  const shortcuts: Record<typeof id, string> = {
+                    timeline: 'Cmd+Shift+T',
+                    superlatives: 'Cmd+Shift+R',
+                    commodities: 'Cmd+Shift+O',
+                    hunting: 'Cmd+Shift+H',
+                  };
+                  return (
+                    <button
+                      key={id}
+                      onClick={() => {
+                        setCurrentExploreView(id);
+                        setShowExploreMenu(false);
+                      }}
+                      style={{
+                        width: '100%',
+                        textAlign: 'left',
+                        padding: '8px 12px',
+                        fontFamily: 'var(--font-ui)',
+                        fontSize: 11,
+                        cursor: 'pointer',
+                        background: currentExploreView === id ? 'var(--accent-light)' : 'transparent',
+                        color: currentExploreView === id ? 'var(--accent)' : 'var(--ink-3)',
+                        border: 'none',
+                        borderRadius: 6,
+                        marginBottom: 2,
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 8,
+                      }}
+                    >
+                      <span>{icons[id]}</span>
+                      <div style={{ flex: 1 }}>
+                        <div style={{ fontWeight: 500, fontSize: 11 }}>{labels[id]}</div>
+                        <div style={{ fontSize: 9, opacity: 0.6 }}>{shortcuts[id]}</div>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
           <IconBtn onClick={() => setCommandOpen(true)} title="Command palette (⌘K / /)">
             <Keyboard size={13} />
           </IconBtn>
@@ -336,6 +420,44 @@ export default function App() {
             </div>
             <div style={{ flex: 1, overflowY: 'auto' }}>
               <MaterialsExplorer onSelectElement={(z) => { const el = elements.find(e => e.atomicNumber === z); if (el) handleSelectElement(el); }} />
+            </div>
+          </motion.aside>
+        )}
+      </AnimatePresence>
+
+      {/* ── Explore Features Drawers ── */}
+      <AnimatePresence>
+        {currentExploreView && (
+          <motion.aside
+            key="explore"
+            initial={{ x: 640, opacity: 0 }}
+            animate={{ x: 0, opacity: 1 }}
+            exit={{ x: 640, opacity: 0 }}
+            transition={{ type: 'spring', stiffness: 300, damping: 34 }}
+            style={{
+              position: 'fixed', right: 0, top: 0, bottom: 0, zIndex: 29,
+              width: 'clamp(360px, 44vw, 680px)',
+              background: 'var(--bg-surface)', borderLeft: '1px solid var(--rule-strong)',
+              boxShadow: 'var(--shadow-drawer)', display: 'flex', flexDirection: 'column',
+              overflowY: 'auto',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 16px', borderBottom: '1px solid var(--rule)', flex: '0 0 auto' }}>
+              <div style={{ fontFamily: 'var(--font-ui)', fontSize: 13, fontWeight: 600, color: 'var(--ink)' }}>
+                {currentExploreView === 'timeline' && 'Discovery Timeline'}
+                {currentExploreView === 'superlatives' && 'Superlatives & Records'}
+                {currentExploreView === 'commodities' && 'Commodities & Supply'}
+                {currentExploreView === 'hunting' && 'Element Hunting Guide'}
+              </div>
+              <button onClick={() => setCurrentExploreView(null)} style={{ background: 'transparent', border: 'none', cursor: 'pointer', color: 'var(--ink-3)', padding: 4 }}>
+                <X size={16} />
+              </button>
+            </div>
+            <div style={{ flex: 1, overflowY: 'auto' }}>
+              {currentExploreView === 'timeline' && <DiscoveryTimeline />}
+              {currentExploreView === 'superlatives' && <SuperlativesRanking />}
+              {currentExploreView === 'commodities' && <CommoditiesExplorer />}
+              {currentExploreView === 'hunting' && <ElementHuntingGuide />}
             </div>
           </motion.aside>
         )}
