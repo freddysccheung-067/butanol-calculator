@@ -46,6 +46,8 @@ function SectionHead({ children }: { children: React.ReactNode }) {
 }
 
 function OrbitalBoxDiagram({ subshells }: { subshells: { sublevel: string; electrons: number }[] }) {
+  const [hoveredBox, setHoveredBox] = useState<string | null>(null);
+
   const shellMap = new Map<number, typeof subshells>();
   for (const s of subshells) {
     const n = parseInt(s.sublevel[0]);
@@ -56,6 +58,16 @@ function OrbitalBoxDiagram({ subshells }: { subshells: { sublevel: string; elect
   const toShow = shellEntries.slice(-3);
   const orbCapacity: Record<string, number> = { s: 2, p: 6, d: 10, f: 14 };
   const orbBoxCount: Record<string, number> = { s: 1, p: 3, d: 5, f: 7 };
+  const orbL: Record<string, number> = { s: 0, p: 1, d: 2, f: 3 };
+
+  const getQuantumNumbers = (n: number, l: number, boxIdx: number, isSpin: boolean) => {
+    // m_l ranges from -l to +l (2l+1 orbitals total)
+    const m_l_range = 2 * l + 1;
+    const m_l = -l + (boxIdx % m_l_range);
+    const m_s = isSpin ? -0.5 : 0.5;
+    return { n, l, m_l, m_s };
+  };
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
       {toShow.map(([n, sls]) => (
@@ -64,19 +76,40 @@ function OrbitalBoxDiagram({ subshells }: { subshells: { sublevel: string; elect
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             {sls.map(sl => {
               const type = sl.sublevel.slice(-1) as 's' | 'p' | 'd' | 'f';
+              const l = orbL[type] ?? 0;
               const boxCount = orbBoxCount[type] ?? 1;
               const cap = orbCapacity[type] ?? 2;
               const e = Math.min(sl.electrons, cap);
               const boxes = Array.from({ length: boxCount }, (_, i) => ({ up: i < e, down: i < e - boxCount }));
+
               return (
-                <div key={sl.sublevel} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3 }}>
+                <div key={sl.sublevel} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3, position: 'relative' }}>
                   <div style={{ display: 'flex', gap: 2 }}>
-                    {boxes.map((b, i) => (
-                      <div key={i} style={{ width: 24, height: 26, border: '1.5px solid var(--rule-strong)', borderRadius: 3, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', background: (b.up || b.down) ? 'var(--accent-light)' : 'var(--bg-elevated)', fontSize: 11, fontFamily: 'var(--font-mono)', color: 'var(--accent)', gap: 0 }}>
-                        {b.down && <span style={{ lineHeight: 1 }}>&#8593;</span>}
-                        {b.down ? <span style={{ lineHeight: 1 }}>&#8595;</span> : b.up ? <span style={{ lineHeight: 1 }}>&#8593;</span> : null}
-                      </div>
-                    ))}
+                    {boxes.map((b, i) => {
+                      const boxId = `${sl.sublevel}-${i}`;
+                      const qnUp = b.up ? getQuantumNumbers(n, l, i, false) : null;
+                      const qnDn = b.down ? getQuantumNumbers(n, l, i, true) : null;
+                      return (
+                        <div
+                          key={i}
+                          onMouseEnter={() => setHoveredBox(boxId)}
+                          onMouseLeave={() => setHoveredBox(null)}
+                          style={{ position: 'relative', width: 24, height: 26, border: '1.5px solid var(--rule-strong)', borderRadius: 3, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', background: (b.up || b.down) ? 'var(--accent-light)' : 'var(--bg-elevated)', fontSize: 11, fontFamily: 'var(--font-mono)', color: 'var(--accent)', gap: 0, cursor: 'help' }}
+                        >
+                          {b.down && <span style={{ lineHeight: 1 }}>↑</span>}
+                          {b.down ? <span style={{ lineHeight: 1 }}>↓</span> : b.up ? <span style={{ lineHeight: 1 }}>↑</span> : null}
+
+                          {/* Tooltip */}
+                          {hoveredBox === boxId && (
+                            <div style={{ position: 'absolute', bottom: '100%', left: '50%', transform: 'translateX(-50%)', marginBottom: 4, background: 'var(--bg-surface)', border: '1px solid var(--rule-strong)', borderRadius: 4, padding: '5px 7px', fontSize: 9, whiteSpace: 'nowrap', zIndex: 1000, boxShadow: 'var(--shadow-float)', color: 'var(--ink)' }}>
+                              {qnUp && <div>↑: n={qnUp.n}, l={qnUp.l}, m_l={qnUp.m_l}, m_s=+½</div>}
+                              {qnDn && <div>↓: n={qnDn.n}, l={qnDn.l}, m_l={qnDn.m_l}, m_s=-½</div>}
+                              {!qnUp && !qnDn && <div>empty</div>}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
                   </div>
                   <span style={{ fontSize: 9, fontFamily: 'var(--font-mono)', color: 'var(--ink-3)' }}>{sl.sublevel}<sup style={{ fontSize: 8 }}>{sl.electrons}</sup></span>
                 </div>

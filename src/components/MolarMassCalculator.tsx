@@ -15,6 +15,8 @@ export function MolarMassCalculator({ onClose, appendSymbol }: MolarMassCalculat
   const [input, setInput] = useState('');
   const [result, setResult] = useState<ParsedFormula | null>(null);
   const [showPerElement, setShowPerElement] = useState(true);
+  const [convertMode, setConvertMode] = useState<'mass' | 'moles'>('mass');
+  const [convertValue, setConvertValue] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -43,49 +45,56 @@ export function MolarMassCalculator({ onClose, appendSymbol }: MolarMassCalculat
 
   const clear = () => { setInput(''); setResult(null); };
 
+  const getMolesFromMass = (mass: number, molarMass: number): number => mass / molarMass;
+  const getMassFromMoles = (moles: number, molarMass: number): number => moles * molarMass;
+  const convertResult = result?.valid && convertValue
+    ? convertMode === 'mass'
+      ? getMolesFromMass(parseFloat(convertValue), result.molarMass)
+      : getMassFromMoles(parseFloat(convertValue), result.molarMass)
+    : null;
+
   return (
     <motion.div
       initial={{ opacity: 0, scale: 0.95, y: 8 }}
       animate={{ opacity: 1, scale: 1, y: 0 }}
       exit={{ opacity: 0, scale: 0.95, y: 8 }}
-      className="rounded-xl border overflow-hidden shadow-2xl"
-      style={{ background: '#0b1120', borderColor: '#1e3a5f', width: '100%', maxWidth: 440 }}
+      style={{ borderRadius: 12, border: '1px solid var(--rule-strong)', overflow: 'hidden', boxShadow: 'var(--shadow-float)', width: '100%', maxWidth: 440, background: 'var(--bg-surface)' }}
     >
-      <div className="flex items-center gap-2 px-4 py-3 border-b" style={{ borderColor: '#1e2d45' }}>
-        <Calculator size={16} style={{ color: '#38bdf8' }} />
-        <span className="font-medium text-sm flex-1" style={{ color: '#e2e8f0' }}>Molar Mass Calculator</span>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 16px', borderBottom: '1px solid var(--rule)', background: 'var(--bg-elevated)' }}>
+        <Calculator size={16} style={{ color: 'var(--accent)' }} />
+        <span style={{ fontFamily: 'var(--font-ui)', fontWeight: 500, fontSize: 13, flex: 1, color: 'var(--ink)' }}>Molar Mass & Conversion</span>
         {onClose && (
-          <button onClick={onClose} className="p-1 rounded hover:bg-white/5 transition-colors" style={{ color: '#64748b' }}>
+          <button onClick={onClose} style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 4, color: 'var(--ink-3)' }}>
             <X size={14} />
           </button>
         )}
       </div>
-      <div className="p-4 space-y-3">
-        <div className="relative">
+      <div style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 10 }}>
+        <div style={{ position: 'relative' }}>
           <input
             ref={inputRef}
             type="text"
             value={input}
             onChange={handleChange}
             placeholder="e.g. C4H9OH, Ca(OH)2, CuSO4*5H2O"
-            className="w-full px-3 py-2.5 pr-8 rounded-lg text-sm font-mono"
             style={{
-              background: '#05080f',
-              border: `1px solid ${result?.valid === false ? '#ef4444' : '#1e2d45'}`,
-              color: '#e2e8f0',
+              width: '100%', padding: '10px 12px', paddingRight: 32, borderRadius: 8, fontFamily: 'var(--font-mono)', fontSize: 13,
+              background: 'var(--bg-elevated)',
+              border: `1px solid ${result?.valid === false ? '#dc2626' : 'var(--rule)'}`,
+              color: 'var(--ink)',
               outline: 'none',
             }}
             autoComplete="off"
             spellCheck={false}
           />
           {input && (
-            <button onClick={clear} className="absolute right-2 top-1/2 -translate-y-1/2" style={{ color: '#64748b' }}>
+            <button onClick={clear} style={{ position: 'absolute', right: 8, top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', cursor: 'pointer', color: 'var(--ink-3)' }}>
               <X size={12} />
             </button>
           )}
         </div>
         {result?.valid === false && (
-          <p className="text-xs" style={{ color: '#ef4444' }}>{result.error}</p>
+          <p style={{ fontFamily: 'var(--font-ui)', fontSize: 11, color: '#dc2626' }}>{result.error}</p>
         )}
         {result?.valid && (
           <AnimatePresence mode="wait">
@@ -93,19 +102,43 @@ export function MolarMassCalculator({ onClose, appendSymbol }: MolarMassCalculat
               key={result.formula}
               initial={{ opacity: 0, y: 4 }}
               animate={{ opacity: 1, y: 0 }}
-              className="rounded-lg p-3 space-y-2 border"
-              style={{ background: '#05080f', borderColor: '#1e3a5f' }}
+              style={{ borderRadius: 8, padding: 12, display: 'flex', flexDirection: 'column', gap: 8, border: '1px solid var(--rule)', background: 'var(--bg-elevated)' }}
             >
-              <div className="flex items-baseline gap-2">
-                <span className="text-2xl font-bold font-tabular" style={{ color: '#38bdf8' }}>
+              <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
+                <span style={{ fontFamily: 'var(--font-mono)', fontSize: 24, fontWeight: 700, color: 'var(--accent)', fontVariantNumeric: 'tabular-nums' }}>
                   {result.molarMass.toFixed(4)}
                 </span>
-                <span className="text-sm" style={{ color: '#64748b' }}>g/mol</span>
-                <span className="ml-auto font-mono text-sm" style={{ color: '#94a3b8' }}>{result.formula}</span>
+                <span style={{ fontFamily: 'var(--font-ui)', fontSize: 12, color: 'var(--ink-3)' }}>g/mol</span>
+                <span style={{ marginLeft: 'auto', fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--ink-2)' }}>{result.formula}</span>
               </div>
+
+              {/* Mass ↔ Moles Converter */}
+              <div style={{ borderTop: '1px solid var(--rule)', paddingTop: 8 }}>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6, marginBottom: 6 }}>
+                  <input
+                    type="number"
+                    placeholder="Mass (g)"
+                    value={convertMode === 'mass' ? convertValue : convertResult?.toFixed(6) ?? ''}
+                    onChange={(e) => { setConvertMode('mass'); setConvertValue(e.target.value); }}
+                    style={{ padding: '7px 10px', borderRadius: 6, fontFamily: 'var(--font-mono)', fontSize: 11, background: 'var(--bg-surface)', border: '1px solid var(--rule)', color: 'var(--ink)', outline: 'none' }}
+                  />
+                  <input
+                    type="number"
+                    placeholder="Moles"
+                    value={convertMode === 'moles' ? convertValue : convertResult?.toFixed(6) ?? ''}
+                    onChange={(e) => { setConvertMode('moles'); setConvertValue(e.target.value); }}
+                    style={{ padding: '7px 10px', borderRadius: 6, fontFamily: 'var(--font-mono)', fontSize: 11, background: 'var(--bg-surface)', border: '1px solid var(--rule)', color: 'var(--ink)', outline: 'none' }}
+                  />
+                </div>
+                {convertResult !== null && (
+                  <div style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: 'var(--ink-3)' }}>
+                    {convertMode === 'mass' ? `${convertValue} g ≈ ${convertResult.toFixed(6)} mol` : `${convertValue} mol ≈ ${convertResult.toFixed(6)} g`}
+                  </div>
+                )}
+              </div>
+
               <button
-                className="flex items-center gap-1 text-xs"
-                style={{ color: '#64748b' }}
+                style={{ display: 'flex', alignItems: 'center', gap: 4, fontFamily: 'var(--font-ui)', fontSize: 11, color: 'var(--ink-3)', background: 'none', border: 'none', cursor: 'pointer' }}
                 onClick={() => setShowPerElement(!showPerElement)}
               >
                 {showPerElement ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
@@ -117,21 +150,21 @@ export function MolarMassCalculator({ onClose, appendSymbol }: MolarMassCalculat
                     initial={{ height: 0, opacity: 0 }}
                     animate={{ height: 'auto', opacity: 1 }}
                     exit={{ height: 0, opacity: 0 }}
-                    className="overflow-hidden"
+                    style={{ overflow: 'hidden' }}
                   >
-                    <div className="space-y-1 pt-1">
-                      <div className="grid grid-cols-4 gap-2 text-xs pb-1 border-b" style={{ color: '#374151', borderColor: '#1e2d45' }}>
-                        <span className="flex items-center gap-1"><Atom size={10} /> Element</span>
-                        <span className="text-right">Count</span>
-                        <span className="text-right">Mass (g/mol)</span>
-                        <span className="text-right">%</span>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 4, paddingTop: 6 }}>
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8, paddingBottom: 6, borderBottom: '1px solid var(--rule)', fontFamily: 'var(--font-ui)', fontSize: 10, color: 'var(--ink-4)' }}>
+                        <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}><Atom size={10} /> Element</span>
+                        <span style={{ textAlign: 'right' }}>Count</span>
+                        <span style={{ textAlign: 'right' }}>Mass (g/mol)</span>
+                        <span style={{ textAlign: 'right' }}>%</span>
                       </div>
                       {result.breakdown.map(({ symbol, count, mass, percent }) => (
-                        <div key={symbol} className="grid grid-cols-4 gap-2 text-xs font-tabular">
-                          <span className="font-mono font-bold" style={{ color: '#e2e8f0' }}>{symbol}</span>
-                          <span className="text-right" style={{ color: '#94a3b8' }}>×{count}</span>
-                          <span className="text-right" style={{ color: '#94a3b8' }}>{mass.toFixed(4)}</span>
-                          <span className="text-right font-medium" style={{ color: '#38bdf8' }}>{percent.toFixed(1)}%</span>
+                        <div key={symbol} style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8, fontFamily: 'var(--font-mono)', fontSize: 10, fontVariantNumeric: 'tabular-nums' }}>
+                          <span style={{ fontWeight: 600, color: 'var(--ink)' }}>{symbol}</span>
+                          <span style={{ textAlign: 'right', color: 'var(--ink-2)' }}>×{count}</span>
+                          <span style={{ textAlign: 'right', color: 'var(--ink-2)' }}>{mass.toFixed(4)}</span>
+                          <span style={{ textAlign: 'right', fontWeight: 500, color: 'var(--accent)' }}>{percent.toFixed(1)}%</span>
                         </div>
                       ))}
                     </div>
@@ -142,22 +175,21 @@ export function MolarMassCalculator({ onClose, appendSymbol }: MolarMassCalculat
           </AnimatePresence>
         )}
         <div>
-          <p className="text-xs mb-1.5" style={{ color: '#374151' }}>Examples</p>
-          <div className="flex flex-wrap gap-1">
+          <p style={{ fontFamily: 'var(--font-ui)', fontSize: 10, marginBottom: 6, color: 'var(--ink-4)' }}>Quick examples</p>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
             {EXAMPLES.map((ex) => (
               <button
                 key={ex}
                 onClick={() => handleExample(ex)}
-                className="px-2 py-0.5 rounded text-xs font-mono transition-all"
-                style={{ background: 'transparent', border: '1px solid #1e2d45', color: '#64748b' }}
+                style={{ padding: '4px 8px', borderRadius: 6, fontFamily: 'var(--font-mono)', fontSize: 10, background: 'transparent', border: '1px solid var(--rule)', color: 'var(--ink-3)', cursor: 'pointer' }}
               >
                 {ex}
               </button>
             ))}
           </div>
         </div>
-        <p className="text-xs" style={{ color: '#374151' }}>
-          Double-click any element tile to append its symbol. Supports parentheses and hydrates (<code className="font-mono">·</code> or <code className="font-mono">*</code>).
+        <p style={{ fontFamily: 'var(--font-ui)', fontSize: 10, color: 'var(--ink-4)' }}>
+          Double-click any element tile to append its symbol. Supports parentheses and hydrates (<code style={{ fontFamily: 'var(--font-mono)' }}>·</code> or <code style={{ fontFamily: 'var(--font-mono)' }}>*</code>).
         </p>
       </div>
     </motion.div>
