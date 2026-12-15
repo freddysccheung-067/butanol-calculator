@@ -1,17 +1,17 @@
-# ⚗️ Periodic Table
+# Periodic Table
 
-> An over-engineered interactive periodic table. All 118 elements. No install required to run.
+Interactive periodic table for all 118 elements, built with React + TypeScript.
 
 [![Deploy](https://github.com/freddysccheung-067/butanol-calculator/actions/workflows/deploy.yml/badge.svg)](https://github.com/freddysccheung-067/butanol-calculator/actions/workflows/deploy.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-**Live demo →** https://freddysccheung-067.github.io/butanol-calculator/
+**Live:** https://freddysccheung-067.github.io/butanol-calculator/
 
 ---
 
-## ⚡ Run in 30 seconds
+## Getting started
 
-**Requires [Node.js 18+](https://nodejs.org/)**
+Requires [Node.js 18+](https://nodejs.org/).
 
 ```bash
 git clone https://github.com/freddysccheung-067/butanol-calculator.git
@@ -19,9 +19,9 @@ cd butanol-calculator
 npm start
 ```
 
-`npm start` installs, builds, and serves at **http://localhost:4173** automatically.
+`npm start` installs dependencies, builds, and serves at **http://localhost:4173**.
 
-For live hot-reload instead:
+For dev mode with hot reload:
 
 ```bash
 npm install && npm run dev
@@ -29,27 +29,27 @@ npm install && npm run dev
 
 ---
 
-## ✨ What's inside
+## Features
 
-| Feature | Details |
+| | |
 |---|---|
-| **118-element grid** | Full table with lanthanide/actinide rows, responsive layout |
-| **Phase simulator** | Temperature slider (K / °C / °F) — every tile shows solid/liquid/gas live |
-| **8 heatmap modes** | Electronegativity, atomic radius, ionization energy, density, melting/boiling points, atomic mass, discovery year |
-| **Trend chart** | Scatter any property vs Z, colour-coded by category |
-| **Element inspector** | 10-tab dossier: Bohr SVG, orbital box diagram, 3D WebGL orbital viewer, ionization ladder, Pourbaix/redox diagrams, nuclide chart, and history/toxicity/supply data |
-| **Full dossiers** | Hand-curated data for all 118 elements: discovery, abundance, ore, production method, IARC group, commodity price history, compounds, anomalies, cultural significance |
-| **Molar mass calculator** | Parses parentheses and hydrates (`CuSO₄·5H₂O`). Double-click any tile to append its symbol |
-| **Comparison drawer** | Pin up to 3 elements; side-by-side table with 14 properties |
-| **Property correlations** | Interactive heatmap across 10 properties |
-| **Explore panel** | Discovery timeline · records & superlatives · commodity supply chains · field guide to element hunting |
-| **Command palette** | `⌘K` — jump to any element, toggle heatmaps, set temperature presets |
-| **URL state sync** | Bookmark any view: element, heatmap mode, temperature, and panel are in the URL |
-| **Dark/light theme** | Full dual-theme design; respects system preference; toggle in header |
+| 118-element grid | Full table with lanthanide/actinide rows |
+| Phase simulator | Temperature slider (K / °C / °F) — tiles update solid/liquid/gas in real time |
+| Heatmap modes | 8 properties: electronegativity, atomic radius, ionization energy, density, melting point, boiling point, atomic mass, discovery year |
+| Trend chart | Scatter any property vs Z, coloured by category |
+| Element inspector | 10-tab dossier per element: Bohr shell, orbital box diagram with quantum numbers, 3D WebGL orbital viewer, ionization ladder, Pourbaix/redox diagrams, nuclide chart |
+| Element dossiers | Discovery story, abundance, ore and extraction method, IARC group, commodity price history, notable compounds, anomalies, and cultural significance for all 118 elements |
+| Molar mass calculator | Parses nested parentheses and hydrates (`CuSO₄·5H₂O`). Double-click any tile to append its symbol |
+| Comparison drawer | Pin up to 3 elements, side-by-side across 14 properties |
+| Property correlations | Correlation heatmap across 10 properties |
+| Explore panel | Discovery timeline, records and superlatives, commodity supply chains, element hunting guide |
+| Command palette | `⌘K` to jump to any element, toggle heatmaps, set temperature |
+| URL state | Selected element, heatmap mode, temperature, and open panel are all in the URL |
+| Dark/light theme | Respects system preference; toggle in the header |
 
 ---
 
-## ⌨️ Shortcuts
+## Keyboard shortcuts
 
 | Key | Action |
 |---|---|
@@ -60,44 +60,44 @@ npm install && npm run dev
 | Double-click tile | Append symbol to molar mass calculator |
 | Right-click tile | Pin / unpin |
 | `⌘⇧T` | Discovery timeline |
-| `⌘⇧R` | Superlatives & records |
-| `⌘⇧O` | Commodities & supply |
+| `⌘⇧R` | Superlatives and records |
+| `⌘⇧O` | Commodities and supply |
 | `⌘⇧H` | Element hunting guide |
 
 ---
 
-## 📦 Deploy your own
+## Deploying
 
 ```bash
-npm run build      # outputs fully static site to dist/
+npm run build
 ```
 
-Drop `dist/` on GitHub Pages, Netlify, Vercel, or any static host.
+Outputs a fully static site to `dist/`. Works on GitHub Pages, Netlify, Vercel, Cloudflare Pages, or any static host.
 
-**GitHub Pages auto-deploy**: `.github/workflows/deploy.yml` is included. Enable it once under **Settings → Pages → Source: GitHub Actions** and every push to `main` deploys automatically.
+The included `.github/workflows/deploy.yml` auto-deploys to GitHub Pages on every push to `main`. Enable it under **Settings → Pages → Source: GitHub Actions**.
 
 ---
 
-## 🛠 Stack
+## Stack
 
 | | |
 |---|---|
-| React 19 + TypeScript 7 | UI framework |
-| Vite 8 | Build — initial entry **~40 KB gzipped** |
-| Tailwind CSS v4 | Styling via `@tailwindcss/vite` |
-| Framer Motion 15 | Animations and drawer transitions |
-| Three.js | WebGL 3D orbital viewer *(lazy-loaded, ~137 KB gz)* |
-| Recharts 3 | Charts *(lazy-loaded, ~129 KB gz)* |
-| Lucide React | Icons |
-| `periodic-table` npm | Base dataset |
+| React 19 + TypeScript 7 | |
+| Vite 8 | Initial entry ~40 KB gzipped |
+| Tailwind CSS v4 | via `@tailwindcss/vite` |
+| Framer Motion 15 | |
+| Three.js | 3D orbital viewer, lazy-loaded (~137 KB gz) |
+| Recharts 3 | Charts, lazy-loaded (~129 KB gz) |
+| Lucide React | |
+| `periodic-table` npm | Base element dataset |
 
-Three.js and Recharts are **code-split** — they only download when you open the panel that uses them, keeping the initial page fast.
+Three.js and Recharts are code-split — they only load when you open a panel that uses them.
 
 ---
 
-## 🤔 Why "butanol-calculator"?
+## Why "butanol-calculator"?
 
-The repo name is a chemistry in-joke. Butanol (`C₄H₉OH`, ~74 g/mol) is an *alcohol* — not butane (`C₄H₁₀`, ~58 g/mol), a plain alkane. Open the molar mass calculator and try both. The footer hint gives it away: `C₄H₉OH ≠ C₄H₁₀`.
+Butanol (`C₄H₉OH`, 74 g/mol) is an alcohol. Butane (`C₄H₁₀`, 58 g/mol) is not. The molar mass calculator handles both. The footer gives it away.
 
 ---
 
