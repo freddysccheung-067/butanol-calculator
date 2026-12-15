@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState, lazy, Suspense } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Search, BarChart2, GitCompare, Calculator, Keyboard, X, Grid, TrendingUp, Sun, Moon, Thermometer, Database, Compass } from 'lucide-react';
 import { elements, phaseAtTemp, heatmapRange } from './data/elements';
@@ -6,20 +6,30 @@ import { HEATMAP_METRICS } from './types/element';
 import type { ElementRecord, TempUnit } from './types/element';
 import { useUrlState } from './hooks/useUrlState';
 import { PeriodicGrid } from './components/PeriodicGrid';
-import { ElementInspectorDrawer } from './components/ElementInspectorDrawer';
 import { ComparisonDrawer } from './components/ComparisonDrawer';
 import { MolarMassCalculator } from './components/MolarMassCalculator';
 import { CommandPalette } from './components/CommandPalette';
 import { HeatmapBar } from './components/HeatmapBar';
 import { TemperatureControl } from './components/TemperatureControl';
-import { TrendChart } from './components/TrendChart';
-import { PropertyCorrelationHeatmap } from './components/PropertyCorrelationHeatmap';
-import { MaterialsExplorer } from './components/MaterialsExplorer';
-import { DiscoveryTimeline } from './components/DiscoveryTimeline';
-import { SuperlativesRanking } from './components/SuperlativesRanking';
-import { CommoditiesExplorer } from './components/CommoditiesExplorer';
-import { ElementHuntingGuide } from './components/ElementHuntingGuide';
 import { CATEGORY_COLORS } from './components/ElementTile';
+
+// Heavy chunks: load only when the user opens the relevant panel/drawer
+const ElementInspectorDrawer     = lazy(() => import('./components/ElementInspectorDrawer').then(m => ({ default: m.ElementInspectorDrawer })));
+const TrendChart                  = lazy(() => import('./components/TrendChart').then(m => ({ default: m.TrendChart })));
+const PropertyCorrelationHeatmap  = lazy(() => import('./components/PropertyCorrelationHeatmap').then(m => ({ default: m.PropertyCorrelationHeatmap })));
+const MaterialsExplorer           = lazy(() => import('./components/MaterialsExplorer').then(m => ({ default: m.MaterialsExplorer })));
+const DiscoveryTimeline           = lazy(() => import('./components/DiscoveryTimeline').then(m => ({ default: m.DiscoveryTimeline })));
+const SuperlativesRanking         = lazy(() => import('./components/SuperlativesRanking').then(m => ({ default: m.SuperlativesRanking })));
+const CommoditiesExplorer         = lazy(() => import('./components/CommoditiesExplorer').then(m => ({ default: m.CommoditiesExplorer })));
+const ElementHuntingGuide         = lazy(() => import('./components/ElementHuntingGuide').then(m => ({ default: m.ElementHuntingGuide })));
+
+function DrawerSpinner() {
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%', minHeight: 200, color: 'var(--ink-4)', fontFamily: 'var(--font-ui)', fontSize: 13 }}>
+      Loading…
+    </div>
+  );
+}
 
 function IconBtn({ onClick, active, title, children }: {
   onClick: () => void; active?: boolean; title?: string; children: React.ReactNode;
@@ -330,7 +340,9 @@ export default function App() {
             </motion.div>
           ) : (
             <motion.div key="trend" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.15 }}>
-              <TrendChart elements={elements} metricKey={trendMetric} onMetricChange={setTrendMetric} onSelectElement={handleSelectElement} />
+              <Suspense fallback={<DrawerSpinner />}>
+                <TrendChart elements={elements} metricKey={trendMetric} onMetricChange={setTrendMetric} onSelectElement={handleSelectElement} />
+              </Suspense>
             </motion.div>
           )}
         </AnimatePresence>
@@ -361,7 +373,9 @@ export default function App() {
       {/* ── Drawers & floating panels ── */}
       <AnimatePresence>
         {selectedElement && (
-          <ElementInspectorDrawer key={selectedElement.atomicNumber} element={selectedElement} tempK={tempK} pinned={pinned.some(p => p.atomicNumber === selectedElement.atomicNumber)} onClose={() => setSelectedZ(null)} onPin={handlePin} allElements={elements} />
+          <Suspense fallback={null}>
+            <ElementInspectorDrawer key={selectedElement.atomicNumber} element={selectedElement} tempK={tempK} pinned={pinned.some(p => p.atomicNumber === selectedElement.atomicNumber)} onClose={() => setSelectedZ(null)} onPin={handlePin} allElements={elements} />
+          </Suspense>
         )}
       </AnimatePresence>
 
@@ -389,7 +403,9 @@ export default function App() {
               </button>
             </div>
             <div style={{ padding: 16, flex: 1, overflowY: 'auto' }}>
-              <PropertyCorrelationHeatmap elements={elements} />
+              <Suspense fallback={<DrawerSpinner />}>
+                <PropertyCorrelationHeatmap elements={elements} />
+              </Suspense>
             </div>
           </motion.aside>
         )}
@@ -419,7 +435,9 @@ export default function App() {
               </button>
             </div>
             <div style={{ flex: 1, overflowY: 'auto' }}>
-              <MaterialsExplorer onSelectElement={(z) => { const el = elements.find(e => e.atomicNumber === z); if (el) handleSelectElement(el); }} />
+              <Suspense fallback={<DrawerSpinner />}>
+                <MaterialsExplorer onSelectElement={(z) => { const el = elements.find(e => e.atomicNumber === z); if (el) handleSelectElement(el); }} />
+              </Suspense>
             </div>
           </motion.aside>
         )}
@@ -454,10 +472,12 @@ export default function App() {
               </button>
             </div>
             <div style={{ flex: 1, overflowY: 'auto' }}>
-              {currentExploreView === 'timeline' && <DiscoveryTimeline />}
-              {currentExploreView === 'superlatives' && <SuperlativesRanking />}
-              {currentExploreView === 'commodities' && <CommoditiesExplorer />}
-              {currentExploreView === 'hunting' && <ElementHuntingGuide />}
+              <Suspense fallback={<DrawerSpinner />}>
+                {currentExploreView === 'timeline' && <DiscoveryTimeline />}
+                {currentExploreView === 'superlatives' && <SuperlativesRanking />}
+                {currentExploreView === 'commodities' && <CommoditiesExplorer />}
+                {currentExploreView === 'hunting' && <ElementHuntingGuide />}
+              </Suspense>
             </div>
           </motion.aside>
         )}

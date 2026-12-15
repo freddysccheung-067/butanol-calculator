@@ -1,10 +1,13 @@
 {
   "name": "butanol-calculator",
   "private": true,
-  "version": "0.0.0",
+  "version": "1.0.0",
+  "description": "Interactive periodic table: phase simulator, 8 heatmaps, 3D orbital viewer, molar mass calculator, and element dossiers for all 118 elements",
   "type": "module",
+  "engines": { "node": ">=18" },
   "scripts": {
     "dev": "vite",
+    "start": "node setup.mjs",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview"

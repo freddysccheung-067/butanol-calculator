@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, lazy, Suspense } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Pin, PinOff } from 'lucide-react';
 import type { ElementRecord } from '../types/element';
@@ -6,11 +6,21 @@ import { phaseAtTemp, fromKelvin } from '../data/elements';
 import { elementDossiers } from '../data/elementDossiers';
 import { CATEGORY_COLORS } from './ElementTile';
 import { OrbitalShell } from './OrbitalShell';
-import { OrbitalViewer3D } from './OrbitalViewer3D';
-import { SuccessiveIEChart } from './SuccessiveIEChart';
-import { PourbaixDiagram } from './PourbaixDiagram';
-import { RedoxLadder } from './RedoxLadder';
-import { NuclideChart } from './NuclideChart';
+
+// Lazy-load heavy deps: three.js (~600 KB) and recharts only when their tab opens
+const OrbitalViewer3D    = lazy(() => import('./OrbitalViewer3D').then(m => ({ default: m.OrbitalViewer3D })));
+const SuccessiveIEChart  = lazy(() => import('./SuccessiveIEChart').then(m => ({ default: m.SuccessiveIEChart })));
+const PourbaixDiagram    = lazy(() => import('./PourbaixDiagram').then(m => ({ default: m.PourbaixDiagram })));
+const RedoxLadder        = lazy(() => import('./RedoxLadder').then(m => ({ default: m.RedoxLadder })));
+const NuclideChart       = lazy(() => import('./NuclideChart').then(m => ({ default: m.NuclideChart })));
+
+function TabSpinner() {
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: 120, color: 'var(--ink-4)', fontFamily: 'var(--font-ui)', fontSize: 12 }}>
+      Loading…
+    </div>
+  );
+}
 
 interface Props {
   element: ElementRecord | null;
@@ -237,7 +247,9 @@ export function ElementInspectorDrawer({ element, tempK, pinned, onClose, onPin,
                     {element.subshells.map((s, i) => (<span key={i} style={{ fontFamily: 'var(--font-mono)', fontSize: 11, padding: '2px 6px', borderRadius: 4, background: 'var(--bg-elevated)', border: '1px solid var(--rule)', color: 'var(--ink-3)' }}>{s.sublevel}<sup>{s.electrons}</sup></span>))}
                   </div>
                   <SectionHead>3D Orbital Viewer (WebGL)</SectionHead>
-                  <OrbitalViewer3D element={element} darkMode={isDark} />
+                  <Suspense fallback={<TabSpinner />}>
+                    <OrbitalViewer3D element={element} darkMode={isDark} />
+                  </Suspense>
                 </div>
               )}
 
@@ -281,7 +293,9 @@ export function ElementInspectorDrawer({ element, tempK, pinned, onClose, onPin,
               {/* ── IONIZATION ENERGIES ── */}
               {activeTab === 'ionization' && (
                 <div>
-                  <SuccessiveIEChart element={element} />
+                  <Suspense fallback={<TabSpinner />}>
+                    <SuccessiveIEChart element={element} />
+                  </Suspense>
                 </div>
               )}
 
@@ -290,12 +304,16 @@ export function ElementInspectorDrawer({ element, tempK, pinned, onClose, onPin,
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
                   <div>
                     <SectionHead>Redox Potential Ladder</SectionHead>
-                    <RedoxLadder onSelectElement={() => {/* no-op; already in dossier */}} />
+                    <Suspense fallback={<TabSpinner />}>
+                      <RedoxLadder onSelectElement={() => {/* no-op; already in dossier */}} />
+                    </Suspense>
                   </div>
                   <div>
                     <SectionHead>Pourbaix Diagram (Potential vs pH)</SectionHead>
                     {(['Fe', 'Cu', 'Zn'].includes(element.symbol)) ? (
-                      <PourbaixDiagram element={element.symbol} />
+                      <Suspense fallback={<TabSpinner />}>
+                        <PourbaixDiagram element={element.symbol} />
+                      </Suspense>
                     ) : (
                       <div style={{ fontFamily: 'var(--font-ui)', fontSize: 11, color: 'var(--ink-4)', padding: 12, background: 'var(--bg-elevated)', borderRadius: 6 }}>
                         Pourbaix diagram not available for {element.name}. Available for: Fe, Cu, Zn.
@@ -309,7 +327,11 @@ export function ElementInspectorDrawer({ element, tempK, pinned, onClose, onPin,
               {activeTab === 'nuclide' && (
                 <div>
                   <SectionHead>Nuclide Chart: N vs Z</SectionHead>
-                  {allElements && <NuclideChart elements={allElements} />}
+                  {allElements && (
+                    <Suspense fallback={<TabSpinner />}>
+                      <NuclideChart elements={allElements} />
+                    </Suspense>
+                  )}
                 </div>
               )}
 
