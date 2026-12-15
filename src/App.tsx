@@ -57,7 +57,7 @@ export default function App() {
   const [view, setView] = useUrlState<string>('view', 'grid');
   const [searchQuery, setSearchQuery] = useState('');
   const [filterCategory, setFilterCategory] = useState('');
-  const [filterBlock] = useState('');
+  const filterBlock = '';
   const [tempUnit, setTempUnit] = useState<TempUnit>('K');
   const [pinned, setPinned] = useState<ElementRecord[]>([]);
   const [showComparison, setShowComparison] = useState(false);
@@ -69,15 +69,11 @@ export default function App() {
   const [trendMetric, setTrendMetric] = useState('electronegativity');
   const [showTempPanel, setShowTempPanel] = useState(false);
   const [showHeatmapPanel, setShowHeatmapPanel] = useState(false);
-  const [showButanol, _setShowButanol] = useState(false);
-  void showButanol;
   const [showExploreMenu, setShowExploreMenu] = useState(false);
   const [currentExploreView, setCurrentExploreView] = useState<'timeline' | 'superlatives' | 'commodities' | 'hunting' | null>(null);
   const [theme, setTheme] = useState<'' | 'light' | 'dark'>(() => {
     try { return (localStorage.getItem('pt-theme') as '' | 'light' | 'dark') || ''; } catch { return ''; }
   });
-  const categories = useMemo(() => Array.from(new Set(elements.map(e => e.category))).sort(), []);
-  void categories;
 
   useEffect(() => {
     const root = document.documentElement;
@@ -162,13 +158,13 @@ export default function App() {
         </span>
         <div style={{ position: 'relative', flex: '0 1 200px' }}>
           <Search size={12} style={{ position: 'absolute', left: 8, top: '50%', transform: 'translateY(-50%)', color: 'var(--ink-4)', pointerEvents: 'none' }} />
-          <input type="text" value={searchQuery} onChange={e => setSearchQuery(e.target.value)} placeholder="Search…" style={{
+          <input type="text" value={searchQuery} onChange={e => setSearchQuery(e.target.value)} aria-label="Search elements" placeholder="Search…" style={{
             width: '100%', paddingLeft: 26, paddingRight: searchQuery ? 24 : 8, paddingTop: 6, paddingBottom: 6,
             borderRadius: 6, fontFamily: 'var(--font-ui)', fontSize: 12,
             background: 'var(--bg-elevated)', border: '1px solid var(--rule)', color: 'var(--ink)', outline: 'none',
           }} />
           {searchQuery && (
-            <button onClick={() => setSearchQuery('')} style={{ position: 'absolute', right: 6, top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', cursor: 'pointer', color: 'var(--ink-4)', padding: 0 }}>
+            <button onClick={() => setSearchQuery('')} aria-label="Clear search" style={{ position: 'absolute', right: 6, top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', cursor: 'pointer', color: 'var(--ink-4)', padding: 0 }}>
               <X size={11} />
             </button>
           )}
@@ -275,7 +271,7 @@ export default function App() {
           <IconBtn onClick={() => setCommandOpen(true)} title="Command palette (⌘K / /)">
             <Keyboard size={13} />
           </IconBtn>
-          <button onClick={() => setTheme(prev => (prev === '' || prev === 'light') ? 'dark' : 'light')} title="Toggle theme" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 32, height: 32, borderRadius: 6, cursor: 'pointer', background: 'transparent', border: '1px solid var(--rule)', color: 'var(--ink-3)' }}>
+          <button onClick={() => setTheme(prev => (prev === '' || prev === 'light') ? 'dark' : 'light')} aria-label="Toggle theme" title="Toggle theme" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 32, height: 32, borderRadius: 6, cursor: 'pointer', background: 'transparent', border: '1px solid var(--rule)', color: 'var(--ink-3)' }}>
             {theme === 'dark' ? <Sun size={13} /> : <Moon size={13} />}
           </button>
         </div>
@@ -373,7 +369,7 @@ export default function App() {
       {/* ── Drawers & floating panels ── */}
       <AnimatePresence>
         {selectedElement && (
-          <Suspense fallback={null}>
+          <Suspense fallback={<DrawerSpinner />}>
             <ElementInspectorDrawer key={selectedElement.atomicNumber} element={selectedElement} tempK={tempK} pinned={pinned.some(p => p.atomicNumber === selectedElement.atomicNumber)} onClose={() => setSelectedZ(null)} onPin={handlePin} allElements={elements} />
           </Suspense>
         )}
@@ -398,7 +394,7 @@ export default function App() {
           >
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 16px', borderBottom: '1px solid var(--rule)', flex: '0 0 auto' }}>
               <div style={{ fontFamily: 'var(--font-ui)', fontSize: 13, fontWeight: 600, color: 'var(--ink)' }}>Property Correlations</div>
-              <button onClick={() => setShowCorrelations(false)} style={{ background: 'transparent', border: 'none', cursor: 'pointer', color: 'var(--ink-3)', padding: 4 }}>
+              <button onClick={() => setShowCorrelations(false)} aria-label="Close correlations panel" style={{ background: 'transparent', border: 'none', cursor: 'pointer', color: 'var(--ink-3)', padding: 4 }}>
                 <X size={16} />
               </button>
             </div>
@@ -430,7 +426,7 @@ export default function App() {
           >
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 16px', borderBottom: '1px solid var(--rule)', flex: '0 0 auto' }}>
               <div style={{ fontFamily: 'var(--font-ui)', fontSize: 13, fontWeight: 600, color: 'var(--ink)' }}>Materials & Phenomena</div>
-              <button onClick={() => setShowMaterials(false)} style={{ background: 'transparent', border: 'none', cursor: 'pointer', color: 'var(--ink-3)', padding: 4 }}>
+              <button onClick={() => setShowMaterials(false)} aria-label="Close materials panel" style={{ background: 'transparent', border: 'none', cursor: 'pointer', color: 'var(--ink-3)', padding: 4 }}>
                 <X size={16} />
               </button>
             </div>
@@ -467,7 +463,7 @@ export default function App() {
                 {currentExploreView === 'commodities' && 'Commodities & Supply'}
                 {currentExploreView === 'hunting' && 'Element Hunting Guide'}
               </div>
-              <button onClick={() => setCurrentExploreView(null)} style={{ background: 'transparent', border: 'none', cursor: 'pointer', color: 'var(--ink-3)', padding: 4 }}>
+              <button onClick={() => setCurrentExploreView(null)} aria-label="Close explore panel" style={{ background: 'transparent', border: 'none', cursor: 'pointer', color: 'var(--ink-3)', padding: 4 }}>
                 <X size={16} />
               </button>
             </div>

@@ -8,11 +8,13 @@ interface PourbaixDiagramProps {
 
 export function PourbaixDiagram({ element }: PourbaixDiagramProps) {
   const data = POURBAIX_DIAGRAMS[element];
-  if (!data) return <div style={{ padding: 16, color: 'var(--ink-4)' }}>No Pourbaix data for {element}.</div>;
 
+  // All hooks before any early return (Rules of Hooks)
   const [hoveredRegion, setHoveredRegion] = useState<string | null>(null);
   const [potential, setPotential] = useState(0.4);
   const [pH, setPH] = useState(7);
+
+  if (!data) return <div style={{ padding: 16, color: 'var(--ink-4)' }}>No Pourbaix data for {element}.</div>;
 
   const findActiveRegion = (): PourbaixRegion | null => {
     return data.regions.find((r) => potential >= r.potentialRange[0] && potential <= r.potentialRange[1] && pH >= r.pHRange[0] && pH <= r.pHRange[1]) || null;

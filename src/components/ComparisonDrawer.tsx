@@ -1,14 +1,14 @@
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Pin, PinOff } from 'lucide-react';
 import type { ElementRecord } from '../types/element';
-import { CATEGORY_COLORS } from './ElementTile';
+import { CATEGORY_COLORS, PHASE_COLORS } from './ElementTile';
 
 interface ComparisonDrawerProps {
   pinned: ElementRecord[];
   onUnpin: (el: ElementRecord) => void;
   onClose: () => void;
   tempK: number;
-  phaseOf: (el: ElementRecord) => string;
+  phaseOf: (el: ElementRecord) => 'solid' | 'liquid' | 'gas' | 'unknown';
 }
 
 const COMPARE_PROPS: { label: string; key: keyof ElementRecord; unit?: string; fmt?: (v: unknown) => string }[] = [
@@ -27,13 +27,6 @@ const COMPARE_PROPS: { label: string; key: keyof ElementRecord; unit?: string; f
   { label: 'Group', key: 'group', fmt: v => v != null ? String(v) : 'f-block' },
   { label: 'Year Discovered', key: 'yearDiscovered', fmt: v => v != null ? String(v) : '—' },
 ];
-
-const PHASE_COLORS = {
-  solid: 'var(--phase-solid)',
-  liquid: 'var(--phase-liquid)',
-  gas: 'var(--phase-gas)',
-  unknown: 'var(--phase-unknown)',
-};
 
 export function ComparisonDrawer({ pinned, onUnpin, onClose, tempK, phaseOf }: ComparisonDrawerProps) {
   if (pinned.length === 0) return null;
@@ -56,7 +49,7 @@ export function ComparisonDrawer({ pinned, onUnpin, onClose, tempK, phaseOf }: C
             Comparing {pinned.length} element{pinned.length !== 1 ? 's' : ''}
           </span>
           <span style={{ fontFamily: 'var(--font-ui)', fontSize: 11, color: 'var(--ink-3)' }}>Right-click to pin/unpin · max 3</span>
-          <button onClick={onClose} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--ink-3)', padding: 4 }}>
+          <button onClick={onClose} aria-label="Close comparison" style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--ink-3)', padding: 4 }}>
             <X size={14} />
           </button>
         </div>
@@ -68,13 +61,13 @@ export function ComparisonDrawer({ pinned, onUnpin, onClose, tempK, phaseOf }: C
                 {pinned.map(el => {
                   const color = CATEGORY_COLORS[el.category] ?? 'var(--cat-unknown)';
                   const phase = phaseOf(el);
-                  const phaseColor = PHASE_COLORS[phase as keyof typeof PHASE_COLORS] ?? 'var(--phase-unknown)';
+                  const phaseColor = PHASE_COLORS[phase] ?? 'var(--phase-unknown)';
                   return (
                     <th key={el.atomicNumber} style={{ padding: '8px 12px', textAlign: 'center', minWidth: 130, borderLeft: '1px solid var(--rule)', borderBottom: '1px solid var(--rule)' }}>
                       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
                           <span style={{ fontFamily: 'var(--font-display)', fontSize: 16, fontWeight: 600, color }}>{el.symbol}</span>
-                          <button onClick={() => onUnpin(el)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--ink-4)', padding: 0 }}><PinOff size={10} /></button>
+                          <button onClick={() => onUnpin(el)} aria-label={`Unpin ${el.name}`} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--ink-4)', padding: 0 }}><PinOff size={10} /></button>
                         </div>
                         <span style={{ fontFamily: 'var(--font-ui)', fontSize: 10, color: 'var(--ink-3)' }}>{el.name}</span>
                         <span style={{ fontSize: 9, padding: '2px 7px', borderRadius: 20, background: `color-mix(in srgb, ${phaseColor} 15%, transparent)`, color: phaseColor, fontFamily: 'var(--font-ui)' }}>

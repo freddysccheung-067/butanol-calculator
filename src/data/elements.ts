@@ -516,15 +516,29 @@ function normalize(raw: any): ElementRecord {
 
 export const elements: ElementRecord[] = rawElements.map(normalize);
 
+// ─── O(1) lookup map built once ──────────────────────────────────────────────
+const elementsByZ = new Map<number, ElementRecord>(
+  elements.map((e) => [e.atomicNumber, e])
+);
+
+// ─── O(1) lookup by symbol ────────────────────────────────────────────────────
+const elementsBySymbol = new Map<string, ElementRecord>(
+  elements.map((e) => [e.symbol, e])
+);
+
 // ─── Helper: element by atomic number ────────────────────────────────────────
 export function elementByZ(z: number): ElementRecord | undefined {
-  return elements.find((e) => e.atomicNumber === z);
+  return elementsByZ.get(z);
+}
+
+// ─── Helper: element by symbol ────────────────────────────────────────────────
+export function elementBySymbol(sym: string): ElementRecord | undefined {
+  return elementsBySymbol.get(sym);
 }
 
 // ─── Helper: phase at temperature T (Kelvin) ─────────────────────────────────
 export function phaseAtTemp(el: ElementRecord, T: number): 'solid' | 'liquid' | 'gas' | 'unknown' {
   const { meltingPoint: mp, boilingPoint: bp } = el;
-  if (mp === null && bp === null) return 'unknown';
   if (bp !== null && T >= bp) return 'gas';
   if (mp !== null && T >= mp) return 'liquid';
   if (mp !== null && T < mp) return 'solid';
@@ -533,14 +547,18 @@ export function phaseAtTemp(el: ElementRecord, T: number): 'solid' | 'liquid' | 
 }
 
 // ─── Helper: heatmap value normalizer ────────────────────────────────────────
+// Pre-compute ranges once per key rather than on every render call.
+const _hmRangeCache = new Map<string, { min: number; max: number }>();
+
 export function heatmapRange(key: keyof ElementRecord): { min: number; max: number } {
+  const cached = _hmRangeCache.get(key as string);
+  if (cached) return cached;
   const vals = elements
-    .map((e) => {
-      const v = e[key];
-      return typeof v === 'number' ? v : null;
-    })
+    .map((e) => { const v = e[key]; return typeof v === 'number' ? v : null; })
     .filter((v): v is number => v !== null);
-  return { min: Math.min(...vals), max: Math.max(...vals) };
+  const range = { min: Math.min(...vals), max: Math.max(...vals) };
+  _hmRangeCache.set(key as string, range);
+  return range;
 }
 
 export function heatmapNormalized(el: ElementRecord, key: keyof ElementRecord, min: number, max: number): number | null {

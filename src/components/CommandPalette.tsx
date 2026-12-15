@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useCallback } from 'react';
+import { useEffect, useRef, useState, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Search, Atom, Thermometer, BarChart2, GitCompare, Calculator, FlaskConical, X } from 'lucide-react';
 import { elements } from '../data/elements';
@@ -51,24 +51,24 @@ export function CommandPalette({
     return () => window.removeEventListener('keydown', handler);
   }, [open, onClose]);
 
-  const buildItems = useCallback((): CommandItem[] => {
+  const items = useMemo((): CommandItem[] => {
     const q = query.toLowerCase().trim();
-    const items: CommandItem[] = [];
+    const result: CommandItem[] = [];
     if (!q || 'calculator molar mass formula'.includes(q))
-      items.push({ type: 'action', id: 'calculator', icon: <Calculator size={14}/>, label: 'Open Molar Mass Calculator', sub: 'Calculate formula mass and composition', action: () => { onOpenCalculator(); onClose(); } });
+      result.push({ type: 'action', id: 'calculator', icon: <Calculator size={14}/>, label: 'Open Molar Mass Calculator', sub: 'Calculate formula mass and composition', action: () => { onOpenCalculator(); onClose(); } });
     if (!q || 'compare comparison'.includes(q))
-      items.push({ type: 'action', id: 'compare', icon: <GitCompare size={14}/>, label: 'Open Element Comparison', sub: 'Compare up to 3 elements side by side', action: () => { onOpenComparison(); onClose(); } });
+      result.push({ type: 'action', id: 'compare', icon: <GitCompare size={14}/>, label: 'Open Element Comparison', sub: 'Compare up to 3 elements side by side', action: () => { onOpenComparison(); onClose(); } });
     if (!q || 'butanol butane joke'.includes(q))
-      items.push({ type: 'action', id: 'butanol', icon: <FlaskConical size={14}/>, label: 'Toggle Butanol vs Butane Note', sub: 'Show/hide the inside joke card', action: () => { onToggleButanol(); onClose(); } });
+      result.push({ type: 'action', id: 'butanol', icon: <FlaskConical size={14}/>, label: 'Toggle Butanol vs Butane Note', sub: 'Show/hide the inside joke card', action: () => { onToggleButanol(); onClose(); } });
     for (const m of HEATMAP_METRICS) {
       if (!q || m.label.toLowerCase().includes(q) || 'heatmap'.includes(q))
-        items.push({ type: 'action', id: `hm-${m.key}`, icon: <BarChart2 size={14}/>, label: `Heatmap: ${m.label}`, sub: `Color tiles by ${m.label} (${m.unit})`, action: () => { onSetHeatmap(m.key as string); onClose(); } });
+        result.push({ type: 'action', id: `hm-${m.key}`, icon: <BarChart2 size={14}/>, label: `Heatmap: ${m.label}`, sub: `Color tiles by ${m.label} (${m.unit})`, action: () => { onSetHeatmap(m.key as string); onClose(); } });
     }
     if (!q || 'category heatmap off'.includes(q))
-      items.push({ type: 'action', id: 'hm-off', icon: <BarChart2 size={14}/>, label: 'Heatmap: Category Mode', sub: 'Color tiles by element category', action: () => { onSetHeatmap(null); onClose(); } });
+      result.push({ type: 'action', id: 'hm-off', icon: <BarChart2 size={14}/>, label: 'Heatmap: Category Mode', sub: 'Color tiles by element category', action: () => { onSetHeatmap(null); onClose(); } });
     for (const p of TEMP_PRESETS) {
       if (!q || p.label.toLowerCase().includes(q) || 'temperature'.includes(q))
-        items.push({ type: 'action', id: `temp-${p.kelvin}`, icon: <Thermometer size={14}/>, label: `Set temperature: ${p.label}`, sub: `${p.kelvin} K`, action: () => { onSetTemp(p.kelvin); onClose(); } });
+        result.push({ type: 'action', id: `temp-${p.kelvin}`, icon: <Thermometer size={14}/>, label: `Set temperature: ${p.label}`, sub: `${p.kelvin} K`, action: () => { onSetTemp(p.kelvin); onClose(); } });
     }
     const matched = elements.filter(e => q && (
       e.name.toLowerCase().startsWith(q) ||
@@ -77,11 +77,10 @@ export function CommandPalette({
       e.name.toLowerCase().includes(q)
     )).slice(0, 8);
     for (const el of matched)
-      items.push({ type: 'element', element: el, label: `${el.symbol} — ${el.name}`, sub: `Z=${el.atomicNumber}  ${el.atomicMass.toFixed(3)} g/mol  [${el.category}]` });
-    return items.slice(0, 12);
+      result.push({ type: 'element', element: el, label: `${el.symbol} — ${el.name}`, sub: `Z=${el.atomicNumber}  ${el.atomicMass.toFixed(3)} g/mol  [${el.category}]` });
+    return result.slice(0, 12);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [query, onClose, onOpenCalculator, onOpenComparison, onToggleButanol, onSetHeatmap, onSetTemp]);
-
-  const items = buildItems();
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'ArrowDown') { e.preventDefault(); setCursor(c => Math.min(c + 1, items.length - 1)); }
@@ -111,6 +110,7 @@ export function CommandPalette({
           <motion.div key="panel"
             initial={{ opacity: 0, scale: 0.96, y: -16 }} animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.96, y: -16 }} transition={{ duration: 0.15, ease: 'easeOut' }}
+            role="dialog" aria-modal="true" aria-label="Command palette"
             style={{ position: 'fixed', top: 80, left: '50%', transform: 'translateX(-50%)', zIndex: 50, width: '100%', maxWidth: 560, borderRadius: 14, border: '1px solid var(--rule-strong)', overflow: 'hidden', boxShadow: 'var(--shadow-float)', background: 'var(--bg-surface)' }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 16px', borderBottom: '1px solid var(--rule)' }}>
@@ -120,13 +120,15 @@ export function CommandPalette({
                 style={{ flex: 1, background: 'transparent', border: 'none', outline: 'none', fontFamily: 'var(--font-ui)', fontSize: 14, color: 'var(--ink)' }} />
               <button onClick={onClose} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--ink-3)', padding: 2 }}><X size={14} /></button>
             </div>
-            <div ref={listRef} style={{ maxHeight: 320, overflowY: 'auto' }}>
+            <div ref={listRef} style={{ maxHeight: 320, overflowY: 'auto' }} role="listbox" aria-label="Results">
               {items.length === 0 && (
                 <div style={{ padding: 24, textAlign: 'center', fontFamily: 'var(--font-ui)', fontSize: 13, color: 'var(--ink-4)' }}>No results for "{query}"</div>
               )}
               {items.map((item, i) => (
                 <button
                   key={item.type === 'element' ? `el-${item.element.atomicNumber}` : item.id}
+                  role="option"
+                  aria-selected={i === cursor}
                   style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 10, padding: '9px 16px', textAlign: 'left', background: i === cursor ? 'var(--bg-elevated)' : 'transparent', border: 'none', cursor: 'pointer' }}
                   onClick={() => { if (item.type === 'element') { onSelectElement(item.element); onClose(); } else item.action(); }}
                   onMouseEnter={() => setCursor(i)}

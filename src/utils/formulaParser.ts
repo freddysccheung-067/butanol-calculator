@@ -1,4 +1,4 @@
-import { elements } from '../data/elements';
+import { elementBySymbol } from '../data/elements';
 
 export interface ParsedFormula {
   formula: string;
@@ -93,7 +93,7 @@ export function parseFormula(input: string): ParsedFormula {
     let molarMass = 0;
 
     for (const [sym, count] of Object.entries(totalCounts)) {
-      const el = elements.find((e) => e.symbol === sym);
+      const el = elementBySymbol(sym);
       if (!el) {
         return {
           formula,
@@ -109,7 +109,6 @@ export function parseFormula(input: string): ParsedFormula {
     }
 
     const symbolOrder: string[] = [];
-    const scanChars = formula.replace(/[^A-Za-z]/g, '');
     const symPattern = /[A-Z][a-z]?/g;
     let m;
     const seen = new Set<string>();
@@ -125,7 +124,6 @@ export function parseFormula(input: string): ParsedFormula {
       const ib = symbolOrder.indexOf(b.symbol);
       return (ia === -1 ? 999 : ia) - (ib === -1 ? 999 : ib);
     });
-    void scanChars;
 
     for (const item of breakdown) {
       item.percent = molarMass > 0 ? (item.mass / molarMass) * 100 : 0;

@@ -75,75 +75,73 @@ export function PeriodicGrid({
 
   const hasFilter = searchQuery || filterCategory || filterBlock;
 
-  // Grid cells
-  const cells: React.ReactNode[] = [];
-  for (let row = 1; row <= GRID_ROWS; row++) {
-    for (let col = 1; col <= GRID_COLS; col++) {
-      const key = `${row}-${col}`;
+  // Grid cells — memoize to avoid rebuilding 162 cells on every render
+  const cells = useMemo(() => {
+    const result: React.ReactNode[] = [];
+    for (let row = 1; row <= GRID_ROWS; row++) {
+      for (let col = 1; col <= GRID_COLS; col++) {
+        const key = `${row}-${col}`;
 
-      // Gap row marker between main table and f-block
-      if (row === 8 && col === 1) {
-        // F-block rows use cols 1–15 only; skip 16–18
-      }
-      if ((row === 8 || row === 9) && col > 15) {
-        cells.push(<div key={key} />);
-        continue;
-      }
-      {/* Lanthanide/Actinide label in col 3 of rows 8/9 */}
-      if ((row === 8 || row === 9) && col === 1) {
-        cells.push(
-          <div
-            key={key}
-            style={{
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-              aspectRatio: '1', fontSize: 'clamp(5px, 0.65vw, 8px)',
-              fontFamily: 'var(--font-mono)', fontWeight: 500,
-              color: row === 8 ? 'var(--cat-lanthanide)' : 'var(--cat-actinide)',
-              border: '1px dashed var(--rule)',
-              borderRadius: 'var(--radius-tile)',
-              opacity: 0.6,
-            }}
-          >
-            {row === 8 ? '57–71' : '89–103'}
-          </div>
+        if ((row === 8 || row === 9) && col > 15) {
+          result.push(<div key={key} />);
+          continue;
+        }
+        if ((row === 8 || row === 9) && col === 1) {
+          result.push(
+            <div
+              key={key}
+              style={{
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                aspectRatio: '1', fontSize: 'clamp(5px, 0.65vw, 8px)',
+                fontFamily: 'var(--font-mono)', fontWeight: 500,
+                color: row === 8 ? 'var(--cat-lanthanide)' : 'var(--cat-actinide)',
+                border: '1px dashed var(--rule)',
+                borderRadius: 'var(--radius-tile)',
+                opacity: 0.6,
+              }}
+            >
+              {row === 8 ? '57–71' : '89–103'}
+            </div>
+          );
+          continue;
+        }
+
+        const el = posMap.get(key);
+        if (!el) {
+          result.push(<div key={key} />);
+          continue;
+        }
+
+        const phase = phaseAtTemp(el, tempK);
+        const isSelected = selected?.atomicNumber === el.atomicNumber;
+        const isPinned = pinned.some((p) => p.atomicNumber === el.atomicNumber);
+        const isDimmed = hasFilter ? !matchSet.has(el.atomicNumber) : false;
+
+        let hmVal: number | null = null;
+        if (heatmapMetric && hmRange) {
+          hmVal = heatmapNormalized(el, heatmapMetric.key, hmRange.min, hmRange.max);
+        }
+
+        result.push(
+          <ElementTile
+            key={el.atomicNumber}
+            element={el}
+            phase={phase}
+            selected={isSelected}
+            dimmed={isDimmed}
+            pinned={isPinned}
+            heatmapValue={hmVal}
+            heatmapFrom={heatmapMetric?.colorFrom ?? '#1e3a5f'}
+            heatmapTo={heatmapMetric?.colorTo ?? '#38bdf8'}
+            onSelect={onSelect}
+            onPin={onPin}
+            onFormulaAppend={onFormulaAppend}
+          />
         );
-        continue;
       }
-
-      const el = posMap.get(key);
-      if (!el) {
-        cells.push(<div key={key} />);
-        continue;
-      }
-
-      const phase = phaseAtTemp(el, tempK);
-      const isSelected = selected?.atomicNumber === el.atomicNumber;
-      const isPinned = pinned.some((p) => p.atomicNumber === el.atomicNumber);
-      const isDimmed = hasFilter ? !matchSet.has(el.atomicNumber) : false;
-
-      let hmVal: number | null = null;
-      if (heatmapMetric && hmRange) {
-        hmVal = heatmapNormalized(el, heatmapMetric.key, hmRange.min, hmRange.max);
-      }
-
-      cells.push(
-        <ElementTile
-          key={el.atomicNumber}
-          element={el}
-          phase={phase}
-          selected={isSelected}
-          dimmed={isDimmed}
-          pinned={isPinned}
-          heatmapValue={hmVal}
-          heatmapFrom={heatmapMetric?.colorFrom ?? '#1e3a5f'}
-          heatmapTo={heatmapMetric?.colorTo ?? '#38bdf8'}
-          onSelect={onSelect}
-          onPin={onPin}
-          onFormulaAppend={onFormulaAppend}
-        />
-      );
     }
-  }
+    return result;
+  }, [posMap, hmRange, matchSet, hasFilter, tempK, selected, pinned, heatmapMetric, onSelect, onPin, onFormulaAppend]);
 
   return (
     <div style={{ width: '100%', overflowX: 'auto', paddingBottom: 8 }}>

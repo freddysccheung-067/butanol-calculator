@@ -76,6 +76,7 @@ export function MolarMassCalculator({ onClose, appendSymbol }: MolarMassCalculat
             type="text"
             value={input}
             onChange={handleChange}
+            aria-label="Chemical formula"
             placeholder="e.g. C4H9OH, Ca(OH)2, CuSO4*5H2O"
             style={{
               width: '100%', padding: '10px 12px', paddingRight: 32, borderRadius: 8, fontFamily: 'var(--font-mono)', fontSize: 13,
@@ -117,17 +118,21 @@ export function MolarMassCalculator({ onClose, appendSymbol }: MolarMassCalculat
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6, marginBottom: 6 }}>
                   <input
                     type="number"
+                    aria-label="Mass in grams"
                     placeholder="Mass (g)"
                     value={convertMode === 'mass' ? convertValue : convertResult?.toFixed(6) ?? ''}
                     onChange={(e) => { setConvertMode('mass'); setConvertValue(e.target.value); }}
-                    style={{ padding: '7px 10px', borderRadius: 6, fontFamily: 'var(--font-mono)', fontSize: 11, background: 'var(--bg-surface)', border: '1px solid var(--rule)', color: 'var(--ink)', outline: 'none' }}
+                    readOnly={convertMode !== 'mass'}
+                    style={{ padding: '7px 10px', borderRadius: 6, fontFamily: 'var(--font-mono)', fontSize: 11, background: 'var(--bg-surface)', border: '1px solid var(--rule)', color: convertMode !== 'mass' ? 'var(--ink-3)' : 'var(--ink)', outline: 'none' }}
                   />
                   <input
                     type="number"
+                    aria-label="Amount in moles"
                     placeholder="Moles"
                     value={convertMode === 'moles' ? convertValue : convertResult?.toFixed(6) ?? ''}
                     onChange={(e) => { setConvertMode('moles'); setConvertValue(e.target.value); }}
-                    style={{ padding: '7px 10px', borderRadius: 6, fontFamily: 'var(--font-mono)', fontSize: 11, background: 'var(--bg-surface)', border: '1px solid var(--rule)', color: 'var(--ink)', outline: 'none' }}
+                    readOnly={convertMode !== 'moles'}
+                    style={{ padding: '7px 10px', borderRadius: 6, fontFamily: 'var(--font-mono)', fontSize: 11, background: 'var(--bg-surface)', border: '1px solid var(--rule)', color: convertMode !== 'moles' ? 'var(--ink-3)' : 'var(--ink)', outline: 'none' }}
                   />
                 </div>
                 {convertResult !== null && (

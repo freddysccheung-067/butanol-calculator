@@ -10,7 +10,7 @@ interface HeatmapBarProps {
 export function HeatmapBar({ metric, min, max }: HeatmapBarProps) {
   const gradient = useMemo(
     () => `linear-gradient(to right, ${metric.colorFrom}, ${metric.colorTo})`,
-    [metric],
+    [metric.colorFrom, metric.colorTo],
   );
 
   const fmt = (v: number) => {

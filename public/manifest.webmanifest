@@ -1,0 +1,18 @@
+{
+  "name": "Periodic Table",
+  "short_name": "PeriodicTable",
+  "description": "Interactive periodic table with phase simulator, heatmaps, and element dossiers for all 118 elements.",
+  "start_url": "/butanol-calculator/",
+  "scope": "/butanol-calculator/",
+  "display": "standalone",
+  "background_color": "#F5F0E8",
+  "theme_color": "#7C5C2E",
+  "icons": [
+    {
+      "src": "/butanol-calculator/icons.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

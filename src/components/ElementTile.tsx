@@ -1,40 +1,9 @@
 ﻿import { memo } from 'react';
 import { motion } from 'framer-motion';
-import type { ElementRecord, ElementCategory } from '../types/element';
+import type { ElementRecord } from '../types/element';
+import { CATEGORY_COLORS, CATEGORY_HEX, PHASE_COLORS } from '../data/elementColors';
 
-export const CATEGORY_COLORS: Record<ElementCategory, string> = {
-  'alkali-metal':          'var(--cat-alkali)',
-  'alkaline-earth-metal':  'var(--cat-alkaline)',
-  'transition-metal':      'var(--cat-transition)',
-  'post-transition-metal': 'var(--cat-post)',
-  'metalloid':             'var(--cat-metalloid)',
-  'reactive-nonmetal':     'var(--cat-nonmetal)',
-  'noble-gas':             'var(--cat-noble)',
-  'lanthanide':            'var(--cat-lanthanide)',
-  'actinide':              'var(--cat-actinide)',
-  'unknown':               'var(--cat-unknown)',
-};
-
-// Resolved hex values per category for heatmap interpolation
-export const CATEGORY_HEX: Record<ElementCategory, string> = {
-  'alkali-metal':          '#C0392B',
-  'alkaline-earth-metal':  '#E67E22',
-  'transition-metal':      '#2980B9',
-  'post-transition-metal': '#16A085',
-  'metalloid':             '#8E6B1A',
-  'reactive-nonmetal':     '#27AE60',
-  'noble-gas':             '#7D3C98',
-  'lanthanide':            '#B03070',
-  'actinide':              '#B7770D',
-  'unknown':               '#7F8C8D',
-};
-
-export const PHASE_COLORS = {
-  solid:   'var(--phase-solid)',
-  liquid:  'var(--phase-liquid)',
-  gas:     'var(--phase-gas)',
-  unknown: 'var(--phase-unknown)',
-};
+export { CATEGORY_COLORS, CATEGORY_HEX, PHASE_COLORS };
 
 interface ElementTileProps {
   element: ElementRecord;
@@ -80,18 +49,14 @@ export const ElementTile = memo(function ElementTile({
   const catColorVar = CATEGORY_COLORS[element.category] ?? 'var(--cat-unknown)';
   const catHex      = CATEGORY_HEX[element.category]   ?? '#7F8C8D';
 
-  const tileColor = heatmapValue !== null
-    ? interpolate(heatmapFrom, heatmapTo, heatmapValue)
-    : catColorVar;
-
+  // Compute once — both CSS-var color (for text) and hex (for backgrounds/shadows)
   const tileColorHex = heatmapValue !== null
     ? interpolate(heatmapFrom, heatmapTo, heatmapValue)
     : catHex;
+  const tileColor = heatmapValue !== null ? tileColorHex : catColorVar;
 
   return (
     <motion.div
-      layout
-      layoutId={`tile-${element.atomicNumber}`}
       style={{
         ...tileStyle,
         background: selected
@@ -115,6 +80,7 @@ export const ElementTile = memo(function ElementTile({
         if (e.key === 'p') onPin(element);
       }}
       aria-label={`${element.name} (${element.symbol}), atomic number ${element.atomicNumber}`}
+      role="button"
       aria-pressed={selected}
     >
       {/* Atomic number */}
@@ -126,7 +92,7 @@ export const ElementTile = memo(function ElementTile({
         {element.atomicNumber}
       </span>
 
-      {/* Symbol 鈥?the dominant element */}
+      {/* Symbol — dominant visual element */}
       <span style={{
         fontFamily: 'var(--font-ui)', fontWeight: 600,
         fontSize: 'clamp(9px, 1.6vw, 15px)', lineHeight: 1,
@@ -153,7 +119,7 @@ export const ElementTile = memo(function ElementTile({
         {element.atomicMass.toFixed(2)}
       </span>
 
-      {/* Phase bar 鈥?thin line at bottom, not a noisy dot */}
+      {/* Phase bar — thin line at bottom */}
       <span style={{
         position: 'absolute', bottom: 0, left: '12%', right: '12%', height: '2px',
         borderRadius: '0 0 var(--radius-tile) var(--radius-tile)',
@@ -161,7 +127,7 @@ export const ElementTile = memo(function ElementTile({
         opacity: 0.7,
       }} title={phase} />
 
-      {/* Pin indicator 鈥?small top-right dot, only when pinned */}
+      {/* Pin indicator — small top-right dot, only when pinned */}
       {pinned && (
         <span style={{
           position: 'absolute', top: '8%', right: '8%',

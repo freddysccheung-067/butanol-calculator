@@ -48,6 +48,7 @@ export function TemperatureControl({ tempK, unit, onTempChange, onUnitChange }: 
       <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
         <input type="number" value={displayValue.toFixed(unit === 'K' ? 0 : 1)}
           onChange={handleInput}
+          aria-label={`Temperature in ${unit}`}
           style={{
             flex: 1, padding: '5px 8px', borderRadius: 5, textAlign: 'right',
             fontFamily: 'var(--font-mono)', fontSize: 13, fontWeight: 500,
@@ -63,6 +64,9 @@ export function TemperatureControl({ tempK, unit, onTempChange, onUnitChange }: 
 
       <input type="range" min={0} max={10000} step={1} value={Math.round(tempK)}
         onChange={e => onTempChange(parseFloat(e.target.value))}
+        aria-label="Temperature"
+        aria-valuemin={0} aria-valuemax={10000} aria-valuenow={Math.round(tempK)}
+        aria-valuetext={`${Math.round(tempK)} K`}
         style={{ width: '100%', accentColor: 'var(--accent)', cursor: 'pointer' }}
       />
 

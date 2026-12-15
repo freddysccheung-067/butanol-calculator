@@ -8,8 +8,10 @@ import {
   ResponsiveContainer,
   ReferenceLine,
 } from 'recharts';
+import { useMemo } from 'react';
 import type { ElementRecord } from '../types/element';
 import { HEATMAP_METRICS } from '../types/element';
+import { elementByZ } from '../data/elements';
 import { CATEGORY_COLORS } from './ElementTile';
 
 interface TrendChartProps {
@@ -88,11 +90,16 @@ const ANOMALIES: Partial<Record<string, AnomalyMarker[]>> = {
   ],
 };
 
+// TrendChart data and prefersReducedMotion are computed once per metric change
+const prefersReducedMotion =
+  typeof window !== 'undefined' &&
+  window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
 export function TrendChart({ elements, metricKey, onMetricChange, onSelectElement }: TrendChartProps) {
   const metric = HEATMAP_METRICS.find((m) => m.key === metricKey) ?? HEATMAP_METRICS[0];
   const anomalies = ANOMALIES[metric.key as string] ?? [];
 
-  const data: DataPoint[] = elements
+  const data = useMemo((): DataPoint[] => elements
     .map((el) => {
       const raw = el[metric.key as keyof ElementRecord];
       const value = typeof raw === 'number' ? raw : null;
@@ -107,11 +114,11 @@ export function TrendChart({ elements, metricKey, onMetricChange, onSelectElemen
       } satisfies DataPoint;
     })
     .filter((d): d is NonNullable<typeof d> => d !== null)
-    .sort((a, b) => a.z - b.z) as DataPoint[];
+    .sort((a, b) => a.z - b.z),
+  [elements, metric.key]);
 
   // Period boundaries for reference lines (Z at start of each period)
   const periodBounds = [2, 10, 18, 36, 54, 86, 118];
-  const prefersReducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
   return (
     <div style={{ borderRadius: 12, border: '1px solid var(--rule)', padding: 16, background: 'var(--bg-surface)' }}>
@@ -121,6 +128,7 @@ export function TrendChart({ elements, metricKey, onMetricChange, onSelectElemen
           <button
             key={String(m.key)}
             onClick={() => onMetricChange(String(m.key))}
+            aria-pressed={m.key === metricKey}
             style={{
               padding: '6px 12px',
               borderRadius: 6,
@@ -145,6 +153,7 @@ export function TrendChart({ elements, metricKey, onMetricChange, onSelectElemen
         {' '}vs. Atomic Number (Z)
       </div>
 
+      <div aria-label={`${metric.label} versus atomic number scatter chart`}>
       <ResponsiveContainer width="100%" height={340}>
         <ScatterChart margin={{ top: 20, right: 20, bottom: 32, left: 56 }}>
           <CartesianGrid strokeDasharray="3 3" stroke="var(--rule)" />
@@ -194,14 +203,14 @@ export function TrendChart({ elements, metricKey, onMetricChange, onSelectElemen
             data={data}
             shape={<CustomDot />}
             onClick={(d) => {
-              const dp = d as unknown as DataPoint;
-              const el = elements.find((e) => e.atomicNumber === dp.z);
-              if (el) onSelectElement?.(el);
+              const dp = d as { z?: number };
+              if (dp.z != null) onSelectElement?.(elementByZ(dp.z)!);
             }}
             style={{ cursor: 'pointer' }}
           />
         </ScatterChart>
       </ResponsiveContainer>
+      </div>
 
       {/* Anomaly legend */}
       {anomalies.length > 0 && (
